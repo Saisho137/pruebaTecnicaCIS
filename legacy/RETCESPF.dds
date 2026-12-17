@@ -1,0 +1,25 @@
+     A*****************************************************************
+     A* ARCHIVO  : RETCESPF
+     A* DESCRIP  : SOLICITUDES SIMULACION RETIRO PARCIAL CESANTIAS
+     A* AUTOR    : JPM  14/03/2011
+     A*****************************************************************
+     A                                      UNIQUE
+     A          R RETCESR                   TEXT('SOLICITUD RETIRO PARCIAL')
+     A*-- ENTRADA ------------------------------------------------------
+     A            SOIDSOL       10A         TEXT('ID SOLICITUD')
+     A            SOFECRAD        L         TEXT('FECHA RADICACION')
+     A                                      DATFMT(*ISO)
+     A            SOMOTIVO       2A         TEXT('MOTIVO VI/ED')
+     A            SOFECAFI        L         TEXT('FECHA AFILIACION')
+     A                                      DATFMT(*ISO)
+     A            SOSALDO       15P 2       TEXT('SALDO DISPONIBLE')
+     A            SOEMBARG      15P 2       TEXT('VALOR EMBARGOS')
+     A            SOMATRIC      13P 0       TEXT('VALOR MATRICULA CERT')
+     A            SOMONSOL      13P 0       TEXT('MONTO SOLICITADO')
+     A*-- RESULTADO ----------------------------------------------------
+     A            RSCODRES       3A         TEXT('CODIGO RESULTADO')
+     A            RSMONAPR      13P 0       TEXT('MONTO APROBADO')
+     A            RSFECVAL        L         TEXT('FECHA VALORACION')
+     A                                      DATFMT(*ISO)
+     A*
+     A          K SOIDSOL
