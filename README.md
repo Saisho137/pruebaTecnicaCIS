@@ -1,4 +1,4 @@
-# Prueba técnica CIS — Desarrollador Senior AI-First
+# Prueba técnica CIS — Desarrollador AI-First
 
 Bienvenido. En las próximas 4 horas vas a modernizar un programa legado del AS400 a un microservicio Spring Boot **dirigiendo agentes de IA, no escribiendo código a mano**. En el Centro de Ingeniería de Software (CIS) de Protección el desarrollador especifica, diseña el arnés de agentes, revisa con criterio lo que la IA produce y responde por el resultado. Eso es lo que queremos ver.
 
@@ -90,7 +90,7 @@ Lo que no esté en un commit no se evalúa.
 
 ## Reglas
 
-1. Herramienta principal: Claude Code con la licencia que entrega el CIS. El arnés debe ser tuyo: no uses configuraciones de terceros.
+1. Herramienta principal: El arnés debe ser tuyo: no uses configuraciones de terceros.
 2. Se permite documentación pública y búsqueda web. No se permite ayuda de otra persona.
 3. Solo los datos sintéticos de este repositorio.
 4. Nada de secretos en el repositorio: las credenciales locales van por variables de entorno (ver `.env.example`).
