@@ -1,0 +1,12 @@
+# Ignore propio de este Dockerfile (BuildKit). El contexto es la raíz del repo, en lista blanca:
+# solo el servicio y el calendario de festivos, que el módulo calendario-festivos toma de docs/.
+*
+!service/
+!docs/festivos-colombia-2025-2027.csv
+service/**/target
+service/**/src/test
+service/**/*.iml
+service/**/.DS_Store
+service/deployment
+service/README.md
+service/mvnw.cmd

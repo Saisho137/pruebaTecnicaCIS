@@ -2,42 +2,145 @@ name: ci
 
 on:
   push:
+    branches: [main]
   pull_request:
+
+# Un push nuevo a un PR cancela la ejecución anterior; las de main siempre terminan
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
+# Los nombres de los jobs son los checks obligatorios de la protección de main: no renombrarlos.
+# Herramientas de terceros (gitleaks, hadolint, Trivy) como imágenes fijadas por digest, no como actions:
+# una action de terceros ejecuta código del repo del proveedor; una imagen por digest no puede cambiar.
 jobs:
   secretos:
     name: Detección de secretos
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
+      # Misma versión que .claude/hooks/guardia-push.sh
       - name: gitleaks
         run: |
-          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest \
+          docker run --rm -v "$PWD:/repo" \
+            ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
             detect --source=/repo --redact -v
+
+  commits:
+    name: Commits · Convención
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Prefijo del reto opcional + conventional commits (CLAUDE.md, Git); merges y reverts de Git pasan.
+      # Sin atribución a la IA en los mensajes (CLAUDE.md, Reglas de trabajo).
+      - name: Validar mensajes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          patron='^(R[1-4]: )?(feat|fix|docs|chore|ci|test|refactor|perf|build|style|revert)(\([^)]+\))?!?: .+'
+          fallos=0
+          while IFS= read -r sha; do
+            asunto=$(git log -1 --format=%s "$sha")
+            cuerpo=$(git log -1 --format=%B "$sha")
+            if ! grep -qE "$patron|^Merge |^Revert \"" <<<"$asunto"; then
+              echo "::error::${sha:0:7} no sigue la convención: $asunto"; fallos=1
+            fi
+            if grep -qiE 'co-authored-by:.*(claude|anthropic)|generated (with|by) .*claude' <<<"$cuerpo"; then
+              echo "::error::${sha:0:7} atribuye el commit a la IA: $asunto"; fallos=1
+            fi
+          done < <(git rev-list "$BASE..$HEAD")
+          exit "$fallos"
+
+  dependencias:
+    name: Dependencias · Revisión
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Falla si el PR agrega una dependencia con vulnerabilidad alta o crítica conocida
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
 
   build-test:
     name: Build y pruebas
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: service
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
           cache: maven
+      # El wrapper fija Maven y verifica su sha256; el Maven del runner no se usa
       - name: Verificar
-        run: mvn -B verify
+        run: ./mvnw -B verify
+      - name: Resumen de cobertura
+        if: always()
+        run: |
+          csv=applications/app-service/target/site/jacoco-aggregate/jacoco.csv
+          [ -f "$csv" ] || exit 0
+          awk -F, 'NR > 1 { lm += $8; lc += $9; bm += $6; bc += $7 }
+            END {
+              printf "### Cobertura (JaCoCo agregado)\n\n| Métrica | Cobertura |\n| --- | --- |\n"
+              printf "| Líneas | %.1f %% |\n| Ramas | %.1f %% |\n", 100 * lc / (lm + lc), 100 * bc / (bm + bc)
+            }' "$csv" >> "$GITHUB_STEP_SUMMARY"
       - name: Publicar cobertura
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jacoco
           path: service/applications/app-service/target/site/jacoco-aggregate/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  imagen:
+    name: Imagen · Hadolint · Trivy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: hadolint
+        run: |
+          docker run --rm -i \
+            hadolint/hadolint:v2.17.0@sha256:fcfb13bca1f605f3eb57d6afe57feb3451d1d4cbdfee1d3bdeeb3e7275b0f569 \
+            < service/deployment/Dockerfile
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # Un Dockerfile roto debe fallar en el PR, no al publicar la imagen
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: service/deployment/Dockerfile
+          load: true
+          push: false
+          tags: retiros-parciales:ci
+          cache-from: type=gha,scope=service
+          cache-to: type=gha,scope=service,mode=max
+      # Vulnerabilidades altas o críticas con corrección disponible, en el sistema operativo y en los jars.
+      # Solo reporta (exit 0) hasta subir Netty, pgjdbc y Spring; después pasa a --exit-code 1.
+      - name: Trivy
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image --exit-code 0 --severity HIGH,CRITICAL --ignore-unfixed --no-progress retiros-parciales:ci

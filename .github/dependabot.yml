@@ -1,0 +1,66 @@
+# PR semanales de dependencias: minor y patch agrupados en un PR por ecosistema; cada major llega en su propio PR.
+# Las alertas y los PR de seguridad de Dependabot están activos en la configuración del repo.
+version: 2
+updates:
+  # pom.xml de service/ (con R3 pasa a ser el padre multi-módulo; Dependabot recorre los módulos)
+  - package-ecosystem: maven
+    directory: /service
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 2
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      spring-boot:
+        patterns: ["org.springframework.boot:*"]
+      testcontainers:
+        patterns: ["org.testcontainers:*"]
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  # Imágenes base del servicio (fijadas por digest)
+  - package-ecosystem: docker
+    directory: /service/deployment
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 2
+    commit-message:
+      prefix: chore
+      include: scope
+    ignore:
+      # Java 21 es el requisito del proyecto (Enforcer)
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]
+
+  # Imagen de PostgreSQL del entorno local
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 2
+    commit-message:
+      prefix: chore
+      include: scope
+    ignore:
+      # La spec y las pruebas fijan PostgreSQL 16 (Testcontainers)
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
+
+  # Las actions están fijadas por SHA (con el tag en un comentario): Dependabot actualiza ambos
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 2
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]
