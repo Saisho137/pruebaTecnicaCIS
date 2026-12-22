@@ -22,7 +22,7 @@ Microservicio que reemplaza al programa RPG `RETCES01` del AS400: simula cuánto
 
 ## Arquitectura
 
-Estructura objetivo (la construye R3; hasta entonces `service/` es el esqueleto inicial con Spring Boot 3.3.5 y MVC): scaffold de Clean Architecture de Bancolombia, sin el plugin, en Maven multi-módulo con Spring Boot 3.5 + WebFlux y Java 21. Paquete base `co.com.proteccion.cis.retiros`.
+Estructura objetivo: scaffold de Clean Architecture de Bancolombia, sin el plugin, en Maven multi-módulo con Spring Boot 3.5 + WebFlux y Java 21. Paquete base `co.com.proteccion.cis.retiros`.
 
 | Módulo                                               | Contiene                                                                 | Puede depender de   |
 | ---------------------------------------------------- | ------------------------------------------------------------------------ | ------------------- |
@@ -82,7 +82,7 @@ cd service && ./mvnw -B verify                 # build, pruebas, calidad y parid
 cd service && ./mvnw spotless:apply            # formatear
 ```
 
-Cómo levantar el servicio y abrir Swagger: `service/README.md` (se escribe en R3).
+Cómo levantar el servicio y abrir Swagger: `service/README.md`.
 
 ## Git
 
