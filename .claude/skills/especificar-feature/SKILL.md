@@ -83,7 +83,7 @@ Terminado cuando: ninguna pregunta bloquea y cada pregunta abierta tiene default
 
 Presenta el delta completo en el chat con el formato de [plantilla-delta.md](plantilla-delta.md); en la rama bug agrega su bloque de diagnóstico. Incluye las referencias cruzadas que cambian (línea de orden de evaluación, §5, §7 y el rango de RN, códigos, desviaciones y paridad de `CLAUDE.md`) y lo que falte de los pasos anteriores como bloqueo. Pide aprobación explícita.
 
-Con la aprobación: aplica el delta a `spec/spec.md` y a las referencias cruzadas, pasa el ADR a Aceptado, formatea con `npx --yes prettier@3 --write <archivos>` y commitea con el prefijo del reto (`RN: docs(spec): <qué cambia>`). Si la persona corrigió el delta, regístralo en `AI_LOG.md`.
+Con la aprobación: aplica el delta a `spec/spec.md` y a las referencias cruzadas, pasa el ADR a Aceptado, formatea con `npx --yes prettier@3 --write <archivos>` y commitea con el prefijo del reto (`R<n>: docs(spec): <qué cambia>`). Si la persona corrigió el delta, regístralo en `AI_LOG.md`.
 
 Terminado cuando: la persona aprobó, la spec y sus referencias cruzadas reflejan el delta en un commit, y la implementación puede empezar.
 

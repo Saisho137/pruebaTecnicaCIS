@@ -21,7 +21,7 @@ Carga la skill **`especificar-feature`** y sigue sus pasos: clasifica el pedido,
 
 > **Puerta 1.** Muestra el delta de spec (y el ADR, si hay) completo en el chat y espera aprobación explícita. Si la feature no cambia comportamiento (refactor, build, docs), dilo y pasa sin parar.
 
-Commit: `RN: docs(spec): ...`.
+Commit: `R<n>: docs(spec): ...`.
 
 ## Fase 2. Generar con TDD
 
@@ -32,7 +32,7 @@ Por cada regla o escenario aprobado, en porciones pequeñas, con estas skills:
 - **`cqrs-webflux`** si la porción toca un endpoint, caso de uso, gateway, adaptador R2DBC o migración.
 - **`validacion-build`** antes de cada commit: la porción se commitea solo con `verify` en verde.
 
-Commit por porción coherente: `RN: feat(<módulo>): ...` o `test(...)`.
+Commit por porción coherente: `R<n>: feat(<módulo>): ...` o `test(...)`.
 
 Si la feature afecta reglas del legado, la prueba de paridad debe seguir en verde con el mismo conteo; un cambio de conteo exige actualizar el registro de desviaciones y volver a la Puerta 1.
 
@@ -44,7 +44,7 @@ Si la feature afecta reglas del legado, la prueba de paridad debe seguir en verd
 
 ## Fase 4. Registrar
 
-Actualiza `AI_LOG.md` con lo que pide cada sección (decisiones, salidas rechazadas o corregidas, correcciones manuales, patrones que funcionaron), formatea con `npx --yes prettier@3 --write AI_LOG.md` y commitea (`RN: docs(ai-log): ...`).
+Actualiza `AI_LOG.md` con lo que pide cada sección (decisiones, salidas rechazadas o corregidas, correcciones manuales, patrones que funcionaron), formatea con `npx --yes prettier@3 --write AI_LOG.md` y commitea (`R<n>: docs(ai-log): ...`).
 
 ## Fase 5. Entregar
 

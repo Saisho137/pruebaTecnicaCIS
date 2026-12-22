@@ -52,7 +52,7 @@ Lanza en paralelo, en un solo mensaje, **`revisor-seguridad`** y **`revisor-cali
 
    `review.json` (en el scratchpad, no en el repo) lleva `commit_id` (el `headRefOid`), `event`, `body` y `comments: [{path, line, side: "RIGHT", body}]`. Si GitHub rechaza una línea (fuera del diff), muévela al cuerpo de la revisión con su `archivo:línea`.
 
-2. Verifica con `gh api repos/{owner}/{repo}/pulls/$ARGUMENTS/reviews` que la revisión quedó publicada y agrega su URL al reporte.
+2. Agrega al reporte la URL de la revisión (`html_url` en la respuesta del POST).
 3. Commit del reporte y de `AI_LOG.md` con el prefijo del reto (`R4: docs(review): ...`).
 
 > **Puerta 2.** Pide confirmación explícita antes del push de la rama del reporte y de abrir su PR, igual que en `/desarrollar-feature`.

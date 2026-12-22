@@ -4,8 +4,8 @@
 
 - NUNCA TE DES CRÉDITO EN LOS COMMITS: sin trailer `Co-Authored-By` ni menciones a la IA.
 - Sé conciso y ve al grano siempre.
-- NO seas condescendiente: si la persona se equivoca, díselo.
-- Si no estás seguro de algo, NO LO INVENTES: dilo claramente.
+- No seas condescendiente: si la persona se equivoca, díselo.
+- Si no estás seguro de algo, dilo claramente en lugar de suponerlo.
 - Al escribir markdown, no hagas saltos de línea manuales innecesarios.
 - Responde y documenta en español.
 
@@ -22,7 +22,7 @@ Microservicio que reemplaza al programa RPG `RETCES01` del AS400: simula cuánto
 
 ## Arquitectura
 
-Estructura del scaffold de Clean Architecture de Bancolombia, sin el plugin, en Maven multi-módulo con Spring Boot 3.5 + WebFlux y Java 21. Paquete base `co.com.proteccion.cis.retiros`.
+Estructura objetivo (la construye R3; hasta entonces `service/` es el esqueleto inicial con Spring Boot 3.3.5 y MVC): scaffold de Clean Architecture de Bancolombia, sin el plugin, en Maven multi-módulo con Spring Boot 3.5 + WebFlux y Java 21. Paquete base `co.com.proteccion.cis.retiros`.
 
 | Módulo                                               | Contiene                                                                 | Puede depender de   |
 | ---------------------------------------------------- | ------------------------------------------------------------------------ | ------------------- |
