@@ -44,10 +44,10 @@
 
 - `CLAUDE.md`: tus reglas personales, si caben, más el dominio, las reglas de capas del scaffold, CQRS, SOLID, BigDecimal, cero secretos y cero PII en logs, SQL parametrizado, comandos Maven y convención de commits.
 - Skill `skills/paridad-golden/`: procedimiento RPG → Java, plantilla de prueba de paridad, registro de desviaciones y plantilla de reporte.
-- Subagente `agents/revisor-seguridad.md` con foco en OWASP Top 10 y criterios de rechazo explícitos.
-- Comando `commands/migrar-rpg.md`: spec → TDD → paridad → revisión.
-- Hook `PreToolUse` sobre `git push`, no sobre cada commit, para que los commits sigan siendo rápidos. Bloquea el push si gitleaks (vía docker) detecta secretos en los commits que se van a subir, o si las pruebas de `service/` fallan cuando la rama las tocó. Se suma al `ask` de push.
-- `.gitignore`: agregar `CLAUDE.local.md` para que el equipo no versione su archivo local por error.
+- Subagentes de solo lectura con criterios de rechazo explícitos: `agents/revisor-seguridad.md` (OWASP Top 10, método inspirado en `cloudflare/security-audit-skill`) y `agents/revisor-calidad.md` (smells estilo Sonar/ESLint, arquitectura, reactivo y pruebas).
+- Comandos genéricos: `commands/desarrollar-feature.md` (spec → TDD → revisores → commits; para antes del push y del PR) y `commands/revisar-pr.md` (ambos revisores + criterio propio, comentarios en línea y `reviews/`; sirve para R4).
+- Hook `PreToolUse` sobre `git push`, no sobre cada commit, para que los commits sigan siendo rápidos. Bloquea el push si gitleaks (vía docker, versión fijada) detecta secretos en los commits que se van a subir, si no pudo escanearlos, o si `verify` falla cuando la rama tocó `service/`. Se suma al `ask` de push.
+- `.gitignore`: agregar `CLAUDE.local.md` y `.claude/settings.local.json` para que el equipo no versione su configuración local por error.
 - Estándares técnicos, que quedan definidos en `CLAUDE.md`:
   - Spotless con `palantir-java-format`: `spotless:check` en `verify` y `spotless:apply` en local.
   - Checkstyle con reglas mínimas: sin imports sin usar ni wildcard, sin `System.out`, largo de método acotado.
