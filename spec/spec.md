@@ -100,7 +100,7 @@ Se evalúan en el orden RN-02 → RN-03 → RN-04 → RN-06. La primera regla qu
   - Si para buscar ese día hábil hace falta consultar una fecha fuera de la cobertura del calendario (2025-01-01 a 2027-12-31), la respuesta es 422 `CALENDARIO_NO_DISPONIBLE`. El servicio no asume que no hay festivos, porque ese fue justamente el defecto del legado.
 - **RN-10 Resultado de un rechazo:** con R01, R02, R03 o R04, `montoAprobado = 0` y `fechaValoracion = null`.
 - **RN-11 Persistencia:** toda simulación que llega a un código de resultado, sea aprobada o rechazada, se guarda una vez con un UUID y responde 201 con `Location`. Los errores de validación (400) y de calendario (422) no se guardan.
-- **RN-12 Idempotencia del comando:** aplica solo a un `POST` con `Idempotency-Key`. Si la clave ya tiene una simulación guardada y la huella de la solicitud coincide, responde 201 con esa misma simulación, el mismo `Location` y el header `Idempotent-Replayed: true`, sin guardar otra ni consultar el calendario. Si la huella difiere, responde 422 `CLAVE_IDEMPOTENCIA_REUTILIZADA`. Una solicitud que terminó en 400 o 422 no guardó nada (RN-11), así que un reintento con la misma clave se procesa como nuevo. La huella es el SHA-256 de la solicitud normalizada (montos sin ceros a la derecha, motivo tal como llega), de modo que `1000.00` y `1000.0` son la misma solicitud. ([ADR-0005](../docs/adr/0005-idempotencia-y-limites-en-memoria.md))
+- **RN-12 Idempotencia del comando:** aplica solo a un `POST` con `Idempotency-Key`. Si la clave ya tiene una simulación guardada y la huella de la solicitud coincide, responde 201 con esa misma simulación, el mismo `Location` y el header `Idempotent-Replayed: true`, sin guardar otra ni consultar el calendario. Si la huella difiere, responde 422 `CLAVE_IDEMPOTENCIA_REUTILIZADA`. Una solicitud que terminó en 400 o 422 no guardó nada (RN-11), así que un reintento con la misma clave se procesa como nuevo. La huella es el SHA-256 de la solicitud normalizada (montos sin ceros a la derecha, motivo tal como llega), de modo que un `saldoDisponible` de `1000` y uno de `1000.00` son la misma solicitud. ([ADR-0005](../docs/adr/0005-idempotencia-y-limites-en-memoria.md))
 
 ## 5. Códigos de resultado
 
@@ -155,13 +155,13 @@ Paridad esperada: **191/200 coincidencias exactas y 9 diferencias explicadas**. 
 - Radicación con día ≤ 25 en sábado, domingo o festivo → valora ese mismo día (C003, P-07).
 - El siguiente día hábil puede caer en el mes o el año siguientes (por ejemplo, 2025-12-31).
 - La búsqueda de día hábil sale de la cobertura del calendario → 422 (RN-09).
-- Montos con decimales en `montoSolicitado` o `valorMatricula` → 400.
+- Montos con decimales en `montoSolicitado` o `valorMatricula` → 400, aunque sean ceros (`1300000.00`).
 - Montos que superan la precisión del DDS → 400.
 - `GET` con un `id` que no es UUID → 400 `SOLICITUD_INVALIDA`, no R99 (§3.3).
 - Radicación con día ≤ 25 fuera de 2025–2027 → valora ese mismo día sin consultar el calendario: no hay 422 (RN-09).
 - Un rechazo R01–R04 no consulta el calendario: un rechazo radicado el 2027-12-31 responde 201, no 422 (RN-09, RN-10).
 - Misma `Idempotency-Key` y mismo cuerpo enviados en paralelo → una sola fila; el segundo recibe la simulación del primero (RN-12).
-- Misma clave con `montoSolicitado` `1000` y luego `1000.00` → repetición, no 422 (RN-12).
+- Misma clave con `saldoDisponible` `1000` y luego `1000.00` → repetición, no 422 (RN-12).
 - Reintento con la misma clave después de un 422 de calendario → se procesa como nuevo (RN-11, RN-12).
 
 ## 9. Criterios de aceptación
