@@ -1,6 +1,6 @@
 ---
 name: migracion-rpg-java
-description: Guía para migrar un programa RPG IV (free-format) del AS400 a un microservicio Java 21 / Spring Boot WebFlux con Clean Architecture. Cubre el inventario del programa y su DDS, el mapeo de tipos DDS → Java/SQL/JSON, el mapeo de estructuras RPG (subrutinas, srFin, archivos keyed, CHAIN, ctdata, monitor) a dominio, casos de uso y gateways, las equivalencias de semántica numérica y de fechas, y las trampas típicas del legado. Úsala al leer código de legacy/, al convertir una regla del RPG en dominio Java, o al diseñar el modelo de datos desde un DDS. Para la prueba de paridad y el reporte, usa paridad-golden.
+description: Migración de RPG IV / AS400 a Java. Úsala al leer legacy/ (RPG o DDS), al convertir una regla del legado en dominio Java, o al diseñar el modelo de datos a partir de un DDS.
 ---
 
 # Migración RPG IV → Java (WebFlux + Clean Architecture)
@@ -25,6 +25,8 @@ Lista en la spec, con referencia a la línea del fuente:
 4. Código muerto: subrutinas sin `exsr` que las invoque, ramas con condiciones imposibles.
 5. Parches con comentario de fecha o autor (`// CRV 2016 ...`): suelen esconder un defecto. Cada uno es candidato a contradicción.
 6. Efectos: qué escribe (`update`, `write`) y sobre qué registro. En la API eso se vuelve persistencia, no un `update` del registro de entrada.
+
+Terminado cuando: cada `exsr`, `dcl-c`, tabla `ctdata`, archivo y parche del fuente tiene su línea en la spec (regla, dato, contradicción o "código muerto").
 
 ## Paso 2. Tipos DDS → Java / SQL / JSON
 

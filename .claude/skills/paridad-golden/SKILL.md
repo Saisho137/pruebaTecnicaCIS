@@ -1,6 +1,6 @@
 ---
 name: paridad-golden
-description: Procedimiento para demostrar paridad funcional entre un programa legado (RPG IV del AS400) y su reemplazo Java contra casos dorados (golden). Cubre la simulación previa del legado en un script desechable, la prueba de paridad parametrizada, el registro de desviaciones aprobadas y la plantilla de reports/paridad.md. Úsala al migrar o modificar cualquier regla que venga del legado, al escribir o tocar GoldenParityTest, o al generar el reporte de paridad.
+description: Paridad del servicio contra los casos dorados del legado. Úsala al escribir o tocar la prueba de paridad, al registrar o cambiar una desviación D-xx, o al generar reports/paridad.md.
 ---
 
 # Paridad RPG → Java contra casos dorados
@@ -17,6 +17,8 @@ El inventario del programa RPG y las equivalencias de semántica RPG → Java es
 
 Escribe un script desechable (Python o JShell, fuera del repo o en el scratchpad) que aplique el RPG literal a `golden/casos.csv`. Debe dar 100 % de coincidencia. Si no, el inventario está incompleto: no sigas a Java hasta cerrarlo. Cada contradicción que encuentres entre código, documento y golden va a la matriz de contradicciones de la spec con los ids de caso.
 
+Terminado cuando: el script da 100 % y cada caso que el servicio va a resolver distinto tiene su contradicción en la spec.
+
 ## Paso 2. Prueba de paridad
 
 - Prueba parametrizada que lee el CSV dorado por una ruta que pasa Maven (propiedad de sistema), no por una ruta relativa al directorio de trabajo. Plantilla: [plantilla-prueba-paridad.md](plantilla-prueba-paridad.md).
@@ -24,6 +26,8 @@ Escribe un script desechable (Python o JShell, fuera del repo o en el scratchpad
 - Cada caso compara código, monto y fecha. Un caso que difiere y **está** en el registro de desviaciones debe diferir exactamente como dice el registro (el valor nuevo esperado). Uno que difiere y **no** está registrado hace fallar la prueba.
 - Al final, una aserción global con el conteo esperado (por ejemplo, 191 coincidencias + 9 desviaciones registradas = 200) y la escritura de un resumen en `target/` que sirve de insumo al reporte.
 - La prueba ejercita la política de dominio directamente, sin Spring ni base de datos, para que corra en milisegundos.
+
+Terminado cuando: `verify` corre los N casos y la aserción global pasa con el conteo de la spec.
 
 ## Paso 3. Registro de desviaciones
 
@@ -40,9 +44,13 @@ Una desviación se acepta solo si cumple las dos condiciones del ADR de paridad:
 
 El registro vive en la spec (fuente única). La prueba lo replica como un mapa `casoId → valores esperados del servicio`; si cambias uno, cambia el otro en el mismo commit.
 
+Terminado cuando: cada entrada del mapa de la prueba tiene su D-xx en la spec con aprobación, y al revés.
+
 ## Paso 4. Reporte
 
-Genera `reports/paridad.md` con [plantilla-reporte.md](plantilla-reporte.md), a partir del resumen que escribe la prueba. Los números del reporte salen de la ejecución, nunca se escriben a mano.
+Genera `reports/paridad.md` con [plantilla-reporte.md](plantilla-reporte.md), a partir del resumen que escribe la prueba. Los números del reporte salen de la ejecución.
+
+Terminado cuando: cada número del reporte coincide con `target/paridad-resumen.txt` del último `verify` y el commit indicado es el actual.
 
 ## Criterios de rechazo
 
