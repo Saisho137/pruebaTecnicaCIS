@@ -43,7 +43,8 @@
 ## R2 Arnés → `CLAUDE.md` + `.claude/`
 
 - `CLAUDE.md`: tus reglas personales, si caben, más el dominio, las reglas de capas del scaffold, CQRS, SOLID, BigDecimal, cero secretos y cero PII en logs, SQL parametrizado, comandos Maven y convención de commits.
-- Skill `skills/paridad-golden/`: procedimiento RPG → Java, plantilla de prueba de paridad, registro de desviaciones y plantilla de reporte.
+- Skills en `.claude/skills/`: `paridad-golden` (prueba, desviaciones y reporte), `migracion-rpg-java`, `especificar-feature`, `arquitectura-limpia`, `cqrs-webflux`, `pruebas-tdd`, `validacion-build` y `escribir-skills` (guía para escribir skills). Los comandos las cargan por fase.
+- Lista blanca de dominios de documentación en `.claude/settings.json`.
 - Subagentes de solo lectura con criterios de rechazo explícitos: `agents/revisor-seguridad.md` (OWASP Top 10, método inspirado en `cloudflare/security-audit-skill`) y `agents/revisor-calidad.md` (smells estilo Sonar/ESLint, arquitectura, reactivo y pruebas).
 - Comandos genéricos: `commands/desarrollar-feature.md` (spec → TDD → revisores → commits; para antes del push y del PR) y `commands/revisar-pr.md` (ambos revisores + criterio propio, comentarios en línea y `reviews/`; sirve para R4).
 - Hook `PreToolUse` sobre `git push`, no sobre cada commit, para que los commits sigan siendo rápidos. Bloquea el push si gitleaks (vía docker, versión fijada) detecta secretos en los commits que se van a subir, si no pudo escanearlos, o si `verify` falla cuando la rama tocó `service/`. Se suma al `ask` de push.

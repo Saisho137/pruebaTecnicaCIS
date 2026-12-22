@@ -22,7 +22,7 @@ Lanza en paralelo, en un solo mensaje, **`revisor-seguridad`** y **`revisor-cali
 ## Fase 3. Criterio propio
 
 1. Verifica cada hallazgo de los agentes contra el código: confirma, ajusta la severidad o descártalo con el motivo.
-2. Busca lo que los agentes no cubren: cumplimiento de la spec y del contrato de la API, CQRS, compatibilidad con la estructura de módulos actual, pruebas que faltan, migraciones de base de datos, impacto en la paridad.
+2. Busca lo que los agentes no cubren: cumplimiento de la spec y del contrato de la API, CQRS, compatibilidad con la estructura de módulos actual (rama "Auditar" de la skill **`arquitectura-limpia`**), pruebas que faltan (**`pruebas-tdd`**), migraciones de base de datos, impacto en la paridad (**`paridad-golden`**).
 3. Decide: **aprobar**, **pedir cambios** o **rechazar**, con una justificación de dos o tres líneas.
 
 ## Fase 4. Borrador

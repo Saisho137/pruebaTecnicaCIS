@@ -99,7 +99,14 @@ Registra en `AI_LOG.md`, en el momento en que ocurre y de forma concisa, lo que 
 | -------------------------------- | --------------------------------------------------------------------------------------------- |
 | `/desarrollar-feature <feature>` | Spec → TDD → revisores → commits; para antes del push y del PR                                |
 | `/revisar-pr <número>`           | Revisión de un PR con ambos revisores + criterio propio, comentarios en línea y `reviews/`    |
-| Skill `paridad-golden`           | Migración RPG → Java con paridad contra casos dorados                                         |
+| Skill `especificar-feature`      | Delta de spec (RN, Gherkin, paridad, ADR) antes de codificar                                  |
+| Skill `migracion-rpg-java`       | Inventario del RPG, tipos DDS y equivalencias de semántica RPG → Java                         |
+| Skill `paridad-golden`           | Prueba de paridad contra casos dorados, desviaciones y reporte                                |
+| Skill `arquitectura-limpia`      | Dónde va cada clase, regla de dependencias, ArchUnit y auditoría                              |
+| Skill `cqrs-webflux`             | Comando y consulta reactivos de punta a punta, ProblemDetail y errores de Reactor             |
+| Skill `pruebas-tdd`              | Ciclo TDD, qué probar por módulo, cobertura del cambio y diagnóstico de fallos                |
+| Skill `validacion-build`         | Build en verde antes de cada commit, con autocorrección acotada                               |
+| Skill `escribir-skills`          | Principios para crear o editar piezas del arnés (la invoca la persona)                        |
 | Agente `revisor-seguridad`       | OWASP Top 10, solo lectura, criterios de rechazo explícitos                                   |
 | Agente `revisor-calidad`         | Smells estilo Sonar/ESLint, arquitectura, reactivo y pruebas                                  |
 | Hook `guardia-push.sh`           | Bloquea `git push` si gitleaks detecta secretos o si `verify` falla con cambios en `service/` |

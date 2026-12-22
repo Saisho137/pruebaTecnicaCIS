@@ -17,9 +17,7 @@ Sigue las fases en orden, con las reglas de `CLAUDE.md` en todas. Las **únicas 
 
 ## Fase 1. Especificar
 
-1. Ubica la feature en la spec. Si cambia o agrega comportamiento, redacta el delta: regla RN nueva o modificada, escenario Gherkin, casos borde, y si contradice al legado, la entrada en la matriz de contradicciones.
-2. Si la decisión condiciona la arquitectura (módulo nuevo, dependencia nueva, cambio de persistencia o de contrato), redacta un ADR corto en `docs/adr/`.
-3. Si toca una regla que viene del legado RPG o la prueba de paridad, carga la skill **`paridad-golden`** y sigue su procedimiento.
+Carga la skill **`especificar-feature`** y sigue sus pasos: clasifica el pedido, redacta el delta (RN, Gherkin, casos borde, contradicciones, impacto en paridad) y decide si hace falta un ADR. Si la regla viene del legado RPG, apóyate en **`migracion-rpg-java`**; si puede cambiar la paridad, en **`paridad-golden`**.
 
 > **Puerta 1.** Muestra el delta de spec (y el ADR, si hay) completo en el chat y espera aprobación explícita. Si la feature no cambia comportamiento (refactor, build, docs), dilo y pasa sin parar.
 
@@ -27,12 +25,14 @@ Commit: `RN: docs(spec): ...`.
 
 ## Fase 2. Generar con TDD
 
-Por cada regla o escenario aprobado, en porciones pequeñas:
+Por cada regla o escenario aprobado, en porciones pequeñas, con estas skills:
 
-1. Prueba en rojo que nombre la regla (`RN-xx`) en el nombre o en `@DisplayName`.
-2. Código mínimo para ponerla en verde, en la capa correcta (dominio puro → caso de uso → adaptador → entry point).
-3. `cd service && ./mvnw -B verify` (o `mvn -B verify` si aún no hay wrapper). Si falla Spotless, `./mvnw spotless:apply` y vuelve a verificar. No avances con el build en rojo.
-4. Commit de la porción: `RN: feat(<módulo>): ...` o `test(...)`. Un commit por porción coherente.
+- **`pruebas-tdd`** para el ciclo: árbol de casos, prueba en rojo que nombra su `RN-xx`, código mínimo, refactor y cierre de la porción (cobertura del cambio y mutación).
+- **`arquitectura-limpia`** para ubicar cada clase en su módulo y mantener la regla de dependencias y ArchUnit.
+- **`cqrs-webflux`** si la porción toca un endpoint, caso de uso, gateway, adaptador R2DBC o migración.
+- **`validacion-build`** antes de cada commit: la porción se commitea solo con `verify` en verde.
+
+Commit por porción coherente: `RN: feat(<módulo>): ...` o `test(...)`.
 
 Si la feature afecta reglas del legado, la prueba de paridad debe seguir en verde con el mismo conteo; un cambio de conteo exige actualizar el registro de desviaciones y volver a la Puerta 1.
 
