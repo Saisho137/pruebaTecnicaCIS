@@ -10,8 +10,8 @@ La spec preveía `ProblemDetail` (RFC 9457) para los errores y un cuerpo propio 
 ## Decisión
 
 1. Toda respuesta (éxito o error) es `{codigo, descripcion, datos, errores}` con `Content-Type: application/json` (spec §3.2). `datos` es `null` en los errores; `errores` lista `{campo, mensaje}` solo en los 400 de validación.
-2. El estado HTTP sigue la spec: 201 y 200 en éxito (incluidos R01–R04), 400, 404, 405, 413, 415, 422, 429 y 500 en error (spec §3.3).
-3. Un solo `@RestControllerAdvice` en `reactive-web` traduce las excepciones de los controladores. Un `WebExceptionHandler` de respaldo, con la misma fábrica de respuestas, cubre lo que ocurre antes de elegir controlador (filtros, rutas inexistentes).
+2. El estado HTTP sigue la spec: 201 y 200 en éxito (incluidos R01–R04), 400, 404, 405, 406, 413, 415, 422, 429 y 500 en error (spec §3.3).
+3. Un solo `@RestControllerAdvice` en `reactive-web` traduce las excepciones de los controladores. Un `WebExceptionHandler` de respaldo, con la misma fábrica de respuestas, cubre lo que no pasa por el advice: los errores de los filtros, como el límite de solicitudes. Las rutas inexistentes y el 405 los atiende el advice.
 4. Lo verifica una prueba `WebTestClient` por fila de spec §3.3.
 
 ## Alternativas descartadas

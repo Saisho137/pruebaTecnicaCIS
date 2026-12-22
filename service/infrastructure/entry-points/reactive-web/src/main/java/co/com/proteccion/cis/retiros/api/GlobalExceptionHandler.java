@@ -8,7 +8,6 @@ import co.com.proteccion.cis.retiros.model.simulacion.SimulacionNoEncontradaExce
 import java.util.Comparator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.core.io.buffer.DataBufferLimitException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -37,12 +36,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ServerWebInputException.class)
     ResponseEntity<RespuestaApi<Void>> entradaIlegible(ServerWebInputException ex) {
-        return RespuestasError.de(excedeTamano(ex) ? ErrorApi.DEMASIADO_GRANDE : ErrorApi.ILEGIBLE);
-    }
-
-    @ExceptionHandler(DataBufferLimitException.class)
-    ResponseEntity<RespuestaApi<Void>> demasiadoGrande(DataBufferLimitException ex) {
-        return RespuestasError.de(ErrorApi.DEMASIADO_GRANDE);
+        return RespuestasError.de(ErrorApi.ILEGIBLE);
     }
 
     @ExceptionHandler(SimulacionNoEncontradaException.class)
@@ -60,6 +54,7 @@ public class GlobalExceptionHandler {
         return RespuestasError.de(ErrorApi.CALENDARIO_NO_DISPONIBLE);
     }
 
+    /** Estados del framework: 404 de ruta, 405, 406, 413 (cuerpo mayor que 16 KB) y 415. */
     @ExceptionHandler(ResponseStatusException.class)
     ResponseEntity<RespuestaApi<Void>> estado(ResponseStatusException ex) {
         return RespuestasError.de(ErrorApi.porEstado(ex.getStatusCode()));
@@ -69,14 +64,5 @@ public class GlobalExceptionHandler {
     ResponseEntity<RespuestaApi<Void>> inesperado(Exception ex, ServerWebExchange exchange) {
         log.error("Error no controlado en la solicitud {}", IdentificadorSolicitudFilter.de(exchange), ex);
         return RespuestasError.de(ErrorApi.ERROR_INTERNO);
-    }
-
-    static boolean excedeTamano(Throwable ex) {
-        for (var causa = ex; causa != null; causa = causa.getCause()) {
-            if (causa instanceof DataBufferLimitException) {
-                return true;
-            }
-        }
-        return false;
     }
 }

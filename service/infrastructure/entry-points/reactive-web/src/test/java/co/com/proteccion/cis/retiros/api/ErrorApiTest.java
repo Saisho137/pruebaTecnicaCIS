@@ -2,6 +2,7 @@ package co.com.proteccion.cis.retiros.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import co.com.proteccion.cis.retiros.api.http.LimiteSolicitudesExcedidoException;
 import java.time.Duration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;

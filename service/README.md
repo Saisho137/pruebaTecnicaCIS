@@ -79,6 +79,7 @@ Toda respuesta usa el mismo envelope ([ADR-0004](../docs/adr/0004-envelope-de-re
 | 400  | `SOLICITUD_INVALIDA`                                         | Validación (con `errores`), JSON ilegible o id que no es UUID     |
 | 404  | `R99` / `RECURSO_NO_ENCONTRADO`                              | Simulación inexistente / ruta inexistente                         |
 | 413  | `SOLICITUD_DEMASIADO_GRANDE`                                 | Cuerpo mayor que 16 KB                                            |
+| 406  | `SOLICITUD_INVALIDA`                                         | `Accept` que no admite JSON                                       |
 | 415  | `TIPO_NO_SOPORTADO`                                          | `Content-Type` distinto de JSON                                   |
 | 422  | `CALENDARIO_NO_DISPONIBLE`, `CLAVE_IDEMPOTENCIA_REUTILIZADA` | Valoración fuera de 2025–2027; clave usada con otra solicitud     |
 | 429  | `LIMITE_SOLICITUDES_EXCEDIDO`                                | Límite por IP superado; ver `Retry-After`                         |

@@ -115,18 +115,18 @@ Terminado: `WebTestClient` cubre 201 con `Location` y cuerpo, 400 por campo falt
 Toda respuesta usa `{codigo, descripcion, datos, errores}` (spec §3.2); los errores, los códigos de spec §3.3. Una sola fábrica de respuestas de error la usan dos piezas:
 
 - `GlobalExceptionHandler` (`@RestControllerAdvice`): excepciones de los controladores.
-- Un `WebExceptionHandler` de respaldo con orden alto: lo que ocurre antes de elegir controlador (`WebFilter` como el de límites, rutas inexistentes).
+- Un `WebExceptionHandler` de respaldo con orden alto (`FallbackWebExceptionHandler`): lo que no pasa por el advice, como los errores de un `WebFilter` (el de límites). En WebFlux 6.2 el advice sí atiende las rutas inexistentes (404) y el 405.
 
-| Excepción                               | Estado    | `codigo`                                                                                     |
-| --------------------------------------- | --------- | -------------------------------------------------------------------------------------------- |
-| `WebExchangeBindException`              | 400       | `SOLICITUD_INVALIDA` + `errores` sin el valor rechazado                                      |
-| `ServerWebInputException`               | 400 / 413 | `SOLICITUD_INVALIDA`; `SOLICITUD_DEMASIADO_GRANDE` si la causa es `DataBufferLimitException` |
-| `SimulacionNoEncontradaException`       | 404       | `R99`                                                                                        |
-| `ClaveIdempotenciaReutilizadaException` | 422       | `CLAVE_IDEMPOTENCIA_REUTILIZADA`                                                             |
-| `CalendarioNoDisponibleException`       | 422       | `CALENDARIO_NO_DISPONIBLE`                                                                   |
-| Límite excedido (desde el `WebFilter`)  | 429       | `LIMITE_SOLICITUDES_EXCEDIDO` + `Retry-After`                                                |
-| `ResponseStatusException`               | Su estado | 404, 405, 415 con su código de §3.3                                                          |
-| `Exception`                             | 500       | `ERROR_INTERNO`; la traza va solo al log del servidor                                        |
+| Excepción                               | Estado    | `codigo`                                                                                    |
+| --------------------------------------- | --------- | ------------------------------------------------------------------------------------------- |
+| `WebExchangeBindException`              | 400       | `SOLICITUD_INVALIDA` + `errores` sin el valor rechazado                                     |
+| `ServerWebInputException`               | 400       | `SOLICITUD_INVALIDA`                                                                        |
+| `SimulacionNoEncontradaException`       | 404       | `R99`                                                                                       |
+| `ClaveIdempotenciaReutilizadaException` | 422       | `CLAVE_IDEMPOTENCIA_REUTILIZADA`                                                            |
+| `CalendarioNoDisponibleException`       | 422       | `CALENDARIO_NO_DISPONIBLE`                                                                  |
+| Límite excedido (desde el `WebFilter`)  | 429       | `LIMITE_SOLICITUDES_EXCEDIDO` + `Retry-After`                                               |
+| `ResponseStatusException`               | Su estado | 404, 405, 406, 413 (`PayloadTooLargeException`, cuerpo > 16 KB) y 415 con su código de §3.3 |
+| `Exception`                             | 500       | `ERROR_INTERNO`; la traza va solo al log del servidor                                       |
 
 `WebExchangeBindException` hereda de `ServerWebInputException`; Spring elige el handler más específico.
 

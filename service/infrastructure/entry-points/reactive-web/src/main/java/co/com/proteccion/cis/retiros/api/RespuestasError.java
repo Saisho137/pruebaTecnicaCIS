@@ -1,6 +1,7 @@
 package co.com.proteccion.cis.retiros.api;
 
 import co.com.proteccion.cis.retiros.api.RespuestaApi.ErrorCampo;
+import co.com.proteccion.cis.retiros.api.http.LimiteSolicitudesExcedidoException;
 import java.util.List;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;

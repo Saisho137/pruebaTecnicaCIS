@@ -1,6 +1,7 @@
 package co.com.proteccion.cis.retiros.api;
 
 import co.com.proteccion.cis.retiros.api.http.IdentificadorSolicitudFilter;
+import co.com.proteccion.cis.retiros.api.http.LimiteSolicitudesExcedidoException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
@@ -15,19 +16,20 @@ import org.springframework.web.server.WebExceptionHandler;
 import reactor.core.publisher.Mono;
 
 /**
- * Respaldo del advice para lo que ocurre antes de elegir controlador: filtros (límite de solicitudes), rutas
- * inexistentes y errores del framework. Usa la misma fábrica, así que la respuesta tiene la forma del envelope.
- * Va antes del manejador por defecto de Spring Boot (orden -1).
+ * Respaldo del advice para lo que no pasa por él: errores de los {@code WebFilter} (límite de solicitudes) y de la
+ * escritura de la respuesta. Las rutas inexistentes (404) y los métodos no permitidos (405) los atiende el advice.
+ * Usa la misma fábrica, así que la respuesta tiene la forma del envelope. Va antes del manejador por defecto de Spring
+ * Boot (orden -1).
  */
 @Component
 @Order(-2)
-public class ManejadorErroresRespaldo implements WebExceptionHandler {
+public class FallbackWebExceptionHandler implements WebExceptionHandler {
 
-    private static final Logger log = LoggerFactory.getLogger(ManejadorErroresRespaldo.class);
+    private static final Logger log = LoggerFactory.getLogger(FallbackWebExceptionHandler.class);
 
     private final ObjectMapper objectMapper;
 
-    public ManejadorErroresRespaldo(ObjectMapper objectMapper) {
+    public FallbackWebExceptionHandler(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
     }
 
@@ -52,9 +54,6 @@ public class ManejadorErroresRespaldo implements WebExceptionHandler {
     private static ResponseEntity<RespuestaApi<Void>> traducir(ServerWebExchange exchange, Throwable ex) {
         if (ex instanceof LimiteSolicitudesExcedidoException limite) {
             return RespuestasError.limiteExcedido(limite);
-        }
-        if (GlobalExceptionHandler.excedeTamano(ex)) {
-            return RespuestasError.de(ErrorApi.DEMASIADO_GRANDE);
         }
         if (ex instanceof ResponseStatusException estado) {
             return RespuestasError.de(ErrorApi.porEstado(estado.getStatusCode()));

@@ -1,6 +1,5 @@
 package co.com.proteccion.cis.retiros.api.http;
 
-import co.com.proteccion.cis.retiros.api.LimiteSolicitudesExcedidoException;
 import java.net.InetSocketAddress;
 import java.util.Optional;
 import java.util.Set;

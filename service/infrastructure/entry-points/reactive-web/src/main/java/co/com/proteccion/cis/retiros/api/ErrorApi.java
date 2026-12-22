@@ -50,7 +50,6 @@ public enum ErrorApi {
             case 406 -> NO_ACEPTABLE;
             case 413 -> DEMASIADO_GRANDE;
             case 415 -> TIPO_NO_SOPORTADO;
-            case 429 -> LIMITE_SOLICITUDES_EXCEDIDO;
             default -> estado.is4xxClientError() ? ILEGIBLE : ERROR_INTERNO;
         };
     }

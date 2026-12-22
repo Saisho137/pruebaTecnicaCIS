@@ -75,6 +75,7 @@ Ningún error lleva traza, nombre de clase, SQL ni el valor rechazado. Todos usa
 | Simulación inexistente (RN-01)                        | 404  | `R99`                            | La simulación no existe                                                      |
 | Ruta inexistente                                      | 404  | `RECURSO_NO_ENCONTRADO`          | El recurso no existe                                                         |
 | Método no permitido                                   | 405  | `METODO_NO_PERMITIDO`            | El método no está permitido en este recurso                                  |
+| `Accept` que no admite JSON                           | 406  | `SOLICITUD_INVALIDA`             | El tipo de respuesta pedido no está disponible                               |
 | Cuerpo mayor que 16 KB                                | 413  | `SOLICITUD_DEMASIADO_GRANDE`     | La solicitud supera el tamaño máximo                                         |
 | Tipo de contenido no soportado                        | 415  | `TIPO_NO_SOPORTADO`              | El tipo de contenido no está soportado                                       |
 | Misma `Idempotency-Key` con otra solicitud (RN-12)    | 422  | `CLAVE_IDEMPOTENCIA_REUTILIZADA` | La clave de idempotencia ya se usó con otra solicitud                        |

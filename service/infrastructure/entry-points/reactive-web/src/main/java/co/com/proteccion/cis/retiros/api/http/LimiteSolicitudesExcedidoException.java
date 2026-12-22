@@ -1,4 +1,4 @@
-package co.com.proteccion.cis.retiros.api;
+package co.com.proteccion.cis.retiros.api.http;
 
 import java.time.Duration;
 

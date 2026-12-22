@@ -151,7 +151,10 @@ class SimulacionCommandControllerTest {
                     "\"fechaRadicacion\":\"2025-02-08\"|fechaRadicacion",
                     "\"motivo\":\"VI\"|motivo",
                     "\"saldoDisponible\":22212395.12|saldoDisponible",
-                    "\"montoSolicitado\":1300000|montoSolicitado"
+                    "\"montoSolicitado\":1300000|montoSolicitado",
+                    "\"fechaAfiliacion\":\"2006-11-12\"|fechaAfiliacion",
+                    "\"valorEmbargos\":8591500.05|valorEmbargos",
+                    "\"valorMatricula\":0|valorMatricula"
                 })
         @DisplayName("§3.1: campo obligatorio ausente → 400 con el campo en errores")
         void campoAusente(String fragmento, String campo) {
@@ -208,7 +211,11 @@ class SimulacionCommandControllerTest {
                     "\"saldoDisponible\":-0.01|saldoDisponible",
                     "\"valorEmbargos\":1.123|valorEmbargos",
                     "\"saldoDisponible\":12345678901234.00|saldoDisponible",
-                    "\"montoSolicitado\":1300000.00|montoSolicitado"
+                    "\"montoSolicitado\":1300000.00|montoSolicitado",
+                    "\"valorEmbargos\":-0.01|valorEmbargos",
+                    "\"valorMatricula\":-1|valorMatricula",
+                    "\"montoSolicitado\":12345678901234|montoSolicitado",
+                    "\"valorEmbargos\":12345678901234.00|valorEmbargos"
                 })
         @DisplayName("§3.1: patrón, decimales, precisión del DDS o negativos → 400 sin el valor rechazado")
         void valorInvalido(String reemplazo, String campo) {

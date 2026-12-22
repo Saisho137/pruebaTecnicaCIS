@@ -97,6 +97,22 @@ class SimulacionQueryControllerTest {
     }
 
     @Test
+    @DisplayName("§3.3: Accept sin JSON → 406 SOLICITUD_INVALIDA")
+    void noAceptable() {
+        when(consultarSimulacion.consultar(Fixtures.ID)).thenReturn(Mono.just(Fixtures.aprobada()));
+
+        http.get()
+                .uri(SimulacionApi.BASE + "/{id}", Fixtures.ID)
+                .accept(MediaType.TEXT_PLAIN)
+                .exchange()
+                .expectStatus()
+                .isEqualTo(HttpStatus.NOT_ACCEPTABLE)
+                .expectBody()
+                .jsonPath("$.codigo")
+                .isEqualTo("SOLICITUD_INVALIDA");
+    }
+
+    @Test
     @DisplayName("§3.3: ruta inexistente → 404 RECURSO_NO_ENCONTRADO con el envelope")
     void rutaInexistente() {
         http.get()
