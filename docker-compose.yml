@@ -1,10 +1,54 @@
+# Entorno local. `docker compose up -d` levanta solo PostgreSQL (el servicio corre con ./mvnw o java -jar).
+# `docker compose --profile app up -d --build` levanta además el servicio en su imagen.
+# Credenciales desde .env (no se versiona; ver .env.example).
 services:
   postgres:
-    image: postgres:16
+    # Misma versión que las pruebas (Testcontainers usa postgres:16-alpine); fijada por digest
+    image: postgres:16.16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
     container_name: retiros-db
     environment:
       POSTGRES_DB: retiros
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_USER: ${DB_USER:?Define DB_USER en .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
     ports:
-      - "5432:5432"
+      # Solo en la interfaz local: la base no queda expuesta a la red
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER}" -d retiros']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+
+  app:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: service/deployment/Dockerfile
+    image: retiros-parciales:local
+    container_name: retiros-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_USER: ${DB_USER:?Define DB_USER en .env}
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+      DB_URL: jdbc:postgresql://postgres:5432/retiros
+      DB_R2DBC_URL: r2dbc:postgresql://postgres:5432/retiros
+      LIMITE_SOLICITUDES_POR_MINUTO: ${LIMITE_SOLICITUDES_POR_MINUTO:-120}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-default}
+    ports:
+      - "127.0.0.1:8080:8080"
+    # Sistema de archivos de solo lectura, sin capacidades y sin escalar privilegios
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 512m
