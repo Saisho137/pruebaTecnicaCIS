@@ -10,7 +10,7 @@ ADR-0003 aceptó que el `POST` no fuera idempotente porque una simulación no ti
 ## Decisión
 
 1. Header `Idempotency-Key` opcional (UUID) en el `POST` (spec RN-12):
-   - La tabla `simulacion` guarda `clave_idempotencia` (`UNIQUE`, nullable) y `huella_solicitud` (SHA-256 de la solicitud normalizada, calculada en el dominio).
+   - La tabla `simulacion` guarda `clave_idempotencia` (`UNIQUE`, nullable). La huella (SHA-256 de la solicitud normalizada, calculada en el dominio) no se guarda: se recalcula de la solicitud guardada, que se persiste completa y sin pérdida (montos `numeric` con la escala del DDS, motivo tal como llega).
    - El caso de uso busca la clave en el lado del comando: misma huella → devuelve la simulación guardada (`Idempotent-Replayed: true`); otra huella → 422 `CLAVE_IDEMPOTENCIA_REUTILIZADA`.
    - Si dos solicitudes compiten, el adaptador convierte la violación del `UNIQUE` en una excepción de dominio y el caso de uso relee la ganadora.
 2. Límite de solicitudes por IP de la conexión en un `WebFilter` de `reactive-web`: ventana fija, store acotado (Caffeine con máximo de clientes rastreados y expiración por ventana), 429 `LIMITE_SOLICITUDES_EXCEDIDO` con `Retry-After`. Límites por configuración validada al arrancar; `/actuator/health` queda fuera.
