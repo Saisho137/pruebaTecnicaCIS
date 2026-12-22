@@ -1,7 +1,7 @@
 # Reporte de paridad — RETCES01 → servicio de retiros parciales
 
 - Fecha de ejecución: 2026-12-22
-- Commit del código evaluado: `de3101c`
+- Commit del código evaluado: `82b21ab`
 - Comando: `cd service && ./mvnw -B verify`
 - Prueba: `service/domain/model/src/test/java/co/com/proteccion/cis/retiros/model/simulacion/GoldenParityTest.java`
 - Casos: 200 de `golden/casos.csv`
