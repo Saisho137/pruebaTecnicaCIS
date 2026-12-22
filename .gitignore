@@ -6,3 +6,7 @@ target/
 .vscode/
 *.iml
 .DS_Store
+
+# Configuración local de Claude Code (no se versiona)
+CLAUDE.local.md
+.claude/settings.local.json
