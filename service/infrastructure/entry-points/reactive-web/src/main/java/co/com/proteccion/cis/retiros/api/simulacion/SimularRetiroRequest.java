@@ -14,13 +14,13 @@ import java.time.LocalDate;
  * R04: no son errores de validación.
  */
 public record SimularRetiroRequest(
-        @NotNull(message = "es obligatorio") LocalDate fechaRadicacion,
+        @NotNull(message = "es obligatorio") @FechaIso LocalDate fechaRadicacion,
 
         @NotNull(message = "es obligatorio")
         @Pattern(regexp = "^[A-Z]{2}$", message = "debe tener dos letras mayúsculas")
         String motivo,
 
-        @NotNull(message = "es obligatorio") LocalDate fechaAfiliacion,
+        @NotNull(message = "es obligatorio") @FechaIso LocalDate fechaAfiliacion,
 
         @NotNull(message = "es obligatorio")
         @DecimalMin(value = "0", message = "no puede ser negativo")

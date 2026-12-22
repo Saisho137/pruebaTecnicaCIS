@@ -14,6 +14,8 @@ import co.com.proteccion.cis.retiros.usecase.simularretiro.SimulacionRegistrada;
 import co.com.proteccion.cis.retiros.usecase.simularretiro.SimularRetiroUseCase;
 import java.math.BigDecimal;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -167,6 +169,31 @@ class SimulacionCommandControllerTest {
                     .isEqualTo(campo)
                     .jsonPath("$.errores[0].mensaje")
                     .isEqualTo("es obligatorio");
+            verifyNoInteractions(simularRetiro);
+        }
+
+        @ParameterizedTest(name = "§3.1: {0} fuera del rango L (ISO) → 400 en {1}")
+        @CsvSource({
+            "\"fechaRadicacion\":\"+10000-01-01\", fechaRadicacion",
+            "\"fechaAfiliacion\":\"+999999999-12-31\", fechaAfiliacion",
+            "\"fechaAfiliacion\":\"0000-12-31\", fechaAfiliacion"
+        })
+        @DisplayName("§3.1: una fecha fuera de 0001-01-01…9999-12-31 es 400, no 500 al guardarla")
+        void fechaFueraDeRango(String fecha, String campo) {
+            var nombre = fecha.substring(0, fecha.indexOf(':') + 1);
+            var cuerpo = Fixtures.CUERPO_VALIDO.replaceFirst(
+                    Pattern.quote(nombre) + "\"[^\"]*\"", Matcher.quoteReplacement(fecha));
+
+            post(cuerpo)
+                    .expectStatus()
+                    .isBadRequest()
+                    .expectBody()
+                    .jsonPath("$.codigo")
+                    .isEqualTo("SOLICITUD_INVALIDA")
+                    .jsonPath("$.errores[0].campo")
+                    .isEqualTo(campo)
+                    .jsonPath("$.errores[0].mensaje")
+                    .isEqualTo("debe estar entre 0001-01-01 y 9999-12-31");
             verifyNoInteractions(simularRetiro);
         }
 

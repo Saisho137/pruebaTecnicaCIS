@@ -3,6 +3,7 @@ package co.com.proteccion.cis.retiros.api.http;
 import co.com.proteccion.cis.retiros.api.LimiteSolicitudesExcedidoException;
 import java.net.InetSocketAddress;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -19,6 +20,9 @@ import reactor.core.publisher.Mono;
 @Order(Ordered.HIGHEST_PRECEDENCE + 2)
 public class LimiteSolicitudesFilter implements WebFilter {
 
+    /** Las sondas no consultan la base; /actuator/health sí (indicador R2DBC) y por eso cuenta para el límite. */
+    private static final Set<String> SONDAS = Set.of("/actuator/health/liveness", "/actuator/health/readiness");
+
     private final LimitadorSolicitudes limitador;
 
     public LimiteSolicitudesFilter(LimitadorSolicitudes limitador) {
@@ -27,7 +31,7 @@ public class LimiteSolicitudesFilter implements WebFilter {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
-        if (exchange.getRequest().getPath().value().startsWith("/actuator/")) {
+        if (SONDAS.contains(exchange.getRequest().getPath().value())) {
             return chain.filter(exchange);
         }
         return limitador

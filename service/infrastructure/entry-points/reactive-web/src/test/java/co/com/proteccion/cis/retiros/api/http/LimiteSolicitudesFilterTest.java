@@ -22,7 +22,7 @@ class LimiteSolicitudesFilterTest {
     private ConsultarSimulacionUseCase consultarSimulacion;
 
     @Test
-    @DisplayName("§3.3/ADR-0005: superar el límite → 429 LIMITE_SOLICITUDES_EXCEDIDO con Retry-After")
+    @DisplayName("§3.3/ADR-0005: superar el límite → 429 con Retry-After; solo las sondas quedan fuera del límite")
     void limiteExcedido() {
         var ruta = "/api/v1/retiros-parciales/simulaciones/no-es-uuid";
         http.get().uri(ruta).exchange().expectStatus().isBadRequest();
@@ -45,6 +45,8 @@ class LimiteSolicitudesFilterTest {
                 .jsonPath("$.errores")
                 .isEmpty();
 
-        http.get().uri("/actuator/health").exchange().expectStatus().isNotFound();
+        http.get().uri("/actuator/health/liveness").exchange().expectStatus().isNotFound();
+        http.get().uri("/actuator/health/readiness").exchange().expectStatus().isNotFound();
+        http.get().uri("/actuator/health").exchange().expectStatus().isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
     }
 }

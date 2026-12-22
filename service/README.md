@@ -85,7 +85,7 @@ Toda respuesta usa el mismo envelope ([ADR-0004](../docs/adr/0004-envelope-de-re
 
 Toda respuesta lleva `X-Request-Id` (se reutiliza el del cliente si es válido), `Cache-Control: no-store` y cabeceras de seguridad.
 
-Operación: `/actuator/health`, `/actuator/health/liveness` y `/actuator/health/readiness`. Actuator no expone nada más.
+Operación: `/actuator/health` (consulta la base y cuenta para el límite) y las sondas `/actuator/health/liveness` y `/actuator/health/readiness` (fuera del límite). Actuator no expone nada más.
 
 ## Build y pruebas
 

@@ -26,9 +26,9 @@ Una diferencia con el golden se acepta únicamente si está en la sección 7, co
 | Campo DDS  | Tipo DDS  | Campo API                | Tipo API                 | Validación (400 si falla)                                                            |
 | ---------- | --------- | ------------------------ | ------------------------ | ------------------------------------------------------------------------------------ |
 | `SOIDSOL`  | `10A`     | `id` (salida)            | UUID                     | Lo genera el servicio                                                                |
-| `SOFECRAD` | `L` (ISO) | `fechaRadicacion`        | `LocalDate` `yyyy-MM-dd` | Obligatorio                                                                          |
+| `SOFECRAD` | `L` (ISO) | `fechaRadicacion`        | `LocalDate` `yyyy-MM-dd` | Obligatorio, entre `0001-01-01` y `9999-12-31` (rango de `L` *ISO)                   |
 | `SOMOTIVO` | `2A`      | `motivo`                 | texto                    | Obligatorio, patrón `^[A-Z]{2}$`. Un valor que no sea VI ni ED es R01, no 400        |
-| `SOFECAFI` | `L` (ISO) | `fechaAfiliacion`        | `LocalDate`              | Obligatorio                                                                          |
+| `SOFECAFI` | `L` (ISO) | `fechaAfiliacion`        | `LocalDate`              | Obligatorio, entre `0001-01-01` y `9999-12-31` (rango de `L` *ISO)                   |
 | `SOSALDO`  | `15P 2`   | `saldoDisponible`        | `BigDecimal`             | Obligatorio, ≥ 0, máximo 13 enteros y 2 decimales                                    |
 | `SOEMBARG` | `15P 2`   | `valorEmbargos`          | `BigDecimal`             | Obligatorio, ≥ 0, máximo 13 enteros y 2 decimales                                    |
 | `SOMATRIC` | `13P 0`   | `valorMatricula`         | `BigDecimal` entero      | Obligatorio, ≥ 0, sin decimales, máximo 13 dígitos                                   |
@@ -156,6 +156,7 @@ Paridad esperada: **191/200 coincidencias exactas y 9 diferencias explicadas**. 
 - El siguiente día hábil puede caer en el mes o el año siguientes (por ejemplo, 2025-12-31).
 - La búsqueda de día hábil sale de la cobertura del calendario → 422 (RN-09).
 - Montos con decimales en `montoSolicitado` o `valorMatricula` → 400, aunque sean ceros (`1300000.00`).
+- Fecha fuera de `0001-01-01`…`9999-12-31` (por ejemplo `+10000-01-01`) → 400; sin esta cota terminaba en 500 al guardar el rechazo.
 - Montos que superan la precisión del DDS → 400.
 - `GET` con un `id` que no es UUID → 400 `SOLICITUD_INVALIDA`, no R99 (§3.3).
 - Radicación con día ≤ 25 fuera de 2025–2027 → valora ese mismo día sin consultar el calendario: no hay 422 (RN-09).
