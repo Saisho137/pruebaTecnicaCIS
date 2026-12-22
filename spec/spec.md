@@ -23,16 +23,17 @@ Una diferencia con el golden se acepta únicamente si está en la sección 7, co
 
 ### 3.1 Entrada
 
-| Campo DDS  | Tipo DDS  | Campo API         | Tipo API                 | Validación (400 si falla)                                                            |
-| ---------- | --------- | ----------------- | ------------------------ | ------------------------------------------------------------------------------------ |
-| `SOIDSOL`  | `10A`     | `id` (salida)     | UUID                     | Lo genera el servicio                                                                |
-| `SOFECRAD` | `L` (ISO) | `fechaRadicacion` | `LocalDate` `yyyy-MM-dd` | Obligatorio                                                                          |
-| `SOMOTIVO` | `2A`      | `motivo`          | texto                    | Obligatorio, patrón `^[A-Z]{2}$`. Un valor que no sea VI ni ED es R01, no 400        |
-| `SOFECAFI` | `L` (ISO) | `fechaAfiliacion` | `LocalDate`              | Obligatorio                                                                          |
-| `SOSALDO`  | `15P 2`   | `saldoDisponible` | `BigDecimal`             | Obligatorio, ≥ 0, máximo 13 enteros y 2 decimales                                    |
-| `SOEMBARG` | `15P 2`   | `valorEmbargos`   | `BigDecimal`             | Obligatorio, ≥ 0, máximo 13 enteros y 2 decimales                                    |
-| `SOMATRIC` | `13P 0`   | `valorMatricula`  | `BigDecimal` entero      | Obligatorio, ≥ 0, sin decimales, máximo 13 dígitos                                   |
-| `SOMONSOL` | `13P 0`   | `montoSolicitado` | `BigDecimal` entero      | Obligatorio, sin decimales, máximo 13 dígitos. Si es ≤ 0 la respuesta es R04, no 400 |
+| Campo DDS  | Tipo DDS  | Campo API                | Tipo API                 | Validación (400 si falla)                                                            |
+| ---------- | --------- | ------------------------ | ------------------------ | ------------------------------------------------------------------------------------ |
+| `SOIDSOL`  | `10A`     | `id` (salida)            | UUID                     | Lo genera el servicio                                                                |
+| `SOFECRAD` | `L` (ISO) | `fechaRadicacion`        | `LocalDate` `yyyy-MM-dd` | Obligatorio                                                                          |
+| `SOMOTIVO` | `2A`      | `motivo`                 | texto                    | Obligatorio, patrón `^[A-Z]{2}$`. Un valor que no sea VI ni ED es R01, no 400        |
+| `SOFECAFI` | `L` (ISO) | `fechaAfiliacion`        | `LocalDate`              | Obligatorio                                                                          |
+| `SOSALDO`  | `15P 2`   | `saldoDisponible`        | `BigDecimal`             | Obligatorio, ≥ 0, máximo 13 enteros y 2 decimales                                    |
+| `SOEMBARG` | `15P 2`   | `valorEmbargos`          | `BigDecimal`             | Obligatorio, ≥ 0, máximo 13 enteros y 2 decimales                                    |
+| `SOMATRIC` | `13P 0`   | `valorMatricula`         | `BigDecimal` entero      | Obligatorio, ≥ 0, sin decimales, máximo 13 dígitos                                   |
+| `SOMONSOL` | `13P 0`   | `montoSolicitado`        | `BigDecimal` entero      | Obligatorio, sin decimales, máximo 13 dígitos. Si es ≤ 0 la respuesta es R04, no 400 |
+| —          | —         | header `Idempotency-Key` | UUID                     | Opcional; si viene, debe ser un UUID (RN-12)                                         |
 
 ### 3.2 Salida
 
@@ -45,6 +46,41 @@ Una diferencia con el golden se acepta únicamente si está en la sección 7, co
 | —          | `fechaCreacion`   | Instante UTC en que se guardó la simulación                   |
 
 La consulta devuelve la entrada y la salida tal como se guardaron. Las simulaciones son inmutables.
+
+Toda respuesta, exitosa o de error, usa el mismo envelope con `Content-Type: application/json` ([ADR-0004](../docs/adr/0004-envelope-de-respuesta-uniforme.md)):
+
+```json
+{
+  "codigo": "A01",
+  "descripcion": "Aprobado por un valor menor",
+  "datos": { "id": "…", "fechaRadicacion": "2025-11-26", "…": "…" },
+  "errores": []
+}
+```
+
+- `codigo`: código de negocio (§5) o técnico (§3.3). `descripcion`: texto para personas, sin datos del afiliado.
+- `datos`: `null` en los errores. En `POST` (201) y `GET` (200) lleva `id`, `fechaRadicacion`, `motivo`, `fechaAfiliacion`, `saldoDisponible`, `valorEmbargos`, `valorMatricula`, `montoSolicitado`, `montoAprobado`, `fechaValoracion` y `fechaCreacion`; en ambos casos `codigo` y `descripcion` son el resultado de la simulación (A00–R04).
+- `errores`: lista de `{campo, mensaje}` solo en los 400 de validación; `[]` en el resto.
+- Los montos salen como número JSON plano (sin notación científica) y `fechaValoracion` se incluye como `null` en los rechazos.
+- El `POST` responde con `Location: /api/v1/retiros-parciales/simulaciones/{id}` (relativo).
+
+### 3.3 Errores
+
+Ningún error lleva traza, nombre de clase, SQL ni el valor rechazado. Todos usan el envelope de §3.2, incluidos los que se producen antes de llegar al controlador (filtros, rutas inexistentes).
+
+| Situación                                             | HTTP | `codigo`                         | `descripcion`                                                                |
+| ----------------------------------------------------- | ---- | -------------------------------- | ---------------------------------------------------------------------------- |
+| Falla de Bean Validation (§3.1)                       | 400  | `SOLICITUD_INVALIDA`             | La solicitud tiene campos inválidos (más `errores`)                          |
+| JSON ilegible, fecha mal formada o `id`/clave no UUID | 400  | `SOLICITUD_INVALIDA`             | La solicitud no se puede leer                                                |
+| Simulación inexistente (RN-01)                        | 404  | `R99`                            | La simulación no existe                                                      |
+| Ruta inexistente                                      | 404  | `RECURSO_NO_ENCONTRADO`          | El recurso no existe                                                         |
+| Método no permitido                                   | 405  | `METODO_NO_PERMITIDO`            | El método no está permitido en este recurso                                  |
+| Cuerpo mayor que 16 KB                                | 413  | `SOLICITUD_DEMASIADO_GRANDE`     | La solicitud supera el tamaño máximo                                         |
+| Tipo de contenido no soportado                        | 415  | `TIPO_NO_SOPORTADO`              | El tipo de contenido no está soportado                                       |
+| Misma `Idempotency-Key` con otra solicitud (RN-12)    | 422  | `CLAVE_IDEMPOTENCIA_REUTILIZADA` | La clave de idempotencia ya se usó con otra solicitud                        |
+| Calendario sin cobertura (RN-09)                      | 422  | `CALENDARIO_NO_DISPONIBLE`       | No hay calendario de festivos para valorar en esa fecha                      |
+| Límite de solicitudes excedido                        | 429  | `LIMITE_SOLICITUDES_EXCEDIDO`    | Se superó el límite de solicitudes; reintente después (header `Retry-After`) |
+| Error no controlado                                   | 500  | `ERROR_INTERNO`                  | Error interno (la traza va solo al log del servidor)                         |
 
 ## 4. Reglas de negocio
 
@@ -64,6 +100,7 @@ Se evalúan en el orden RN-02 → RN-03 → RN-04 → RN-06. La primera regla qu
   - Si para buscar ese día hábil hace falta consultar una fecha fuera de la cobertura del calendario (2025-01-01 a 2027-12-31), la respuesta es 422 `CALENDARIO_NO_DISPONIBLE`. El servicio no asume que no hay festivos, porque ese fue justamente el defecto del legado.
 - **RN-10 Resultado de un rechazo:** con R01, R02, R03 o R04, `montoAprobado = 0` y `fechaValoracion = null`.
 - **RN-11 Persistencia:** toda simulación que llega a un código de resultado, sea aprobada o rechazada, se guarda una vez con un UUID y responde 201 con `Location`. Los errores de validación (400) y de calendario (422) no se guardan.
+- **RN-12 Idempotencia del comando:** aplica solo a un `POST` con `Idempotency-Key`. Si la clave ya tiene una simulación guardada y la huella de la solicitud coincide, responde 201 con esa misma simulación, el mismo `Location` y el header `Idempotent-Replayed: true`, sin guardar otra ni consultar el calendario. Si la huella difiere, responde 422 `CLAVE_IDEMPOTENCIA_REUTILIZADA`. Una solicitud que terminó en 400 o 422 no guardó nada (RN-11), así que un reintento con la misma clave se procesa como nuevo. La huella es el SHA-256 de la solicitud normalizada (montos sin ceros a la derecha, motivo tal como llega), de modo que `1000.00` y `1000.0` son la misma solicitud. ([ADR-0005](../docs/adr/0005-idempotencia-y-limites-en-memoria.md))
 
 ## 5. Códigos de resultado
 
@@ -77,7 +114,7 @@ Se evalúan en el orden RN-02 → RN-03 → RN-04 → RN-06. La primera regla qu
 | R04    | Monto inválido                   | 201                  | Solo código                    |
 | R99    | Simulación no existe             | 404 (en la consulta) | Solo código                    |
 
-Los errores técnicos se devuelven como `ProblemDetail` (RFC 9457): 400 por validación y 422 por calendario no disponible.
+Los errores técnicos usan el envelope de §3.2 con los códigos de §3.3. El `descripcion` de un resultado de negocio es el texto de la columna "Significado".
 
 ## 6. Contradicciones entre fuentes
 
@@ -120,6 +157,12 @@ Paridad esperada: **191/200 coincidencias exactas y 9 diferencias explicadas**. 
 - La búsqueda de día hábil sale de la cobertura del calendario → 422 (RN-09).
 - Montos con decimales en `montoSolicitado` o `valorMatricula` → 400.
 - Montos que superan la precisión del DDS → 400.
+- `GET` con un `id` que no es UUID → 400 `SOLICITUD_INVALIDA`, no R99 (§3.3).
+- Radicación con día ≤ 25 fuera de 2025–2027 → valora ese mismo día sin consultar el calendario: no hay 422 (RN-09).
+- Un rechazo R01–R04 no consulta el calendario: un rechazo radicado el 2027-12-31 responde 201, no 422 (RN-09, RN-10).
+- Misma `Idempotency-Key` y mismo cuerpo enviados en paralelo → una sola fila; el segundo recibe la simulación del primero (RN-12).
+- Misma clave con `montoSolicitado` `1000` y luego `1000.00` → repetición, no 422 (RN-12).
+- Reintento con la misma clave después de un 422 de calendario → se procesa como nuevo (RN-11, RN-12).
 
 ## 9. Criterios de aceptación
 
@@ -220,6 +263,32 @@ Característica: Simular retiro parcial de cesantías
     Cuando se simulan todos
     Entonces 191 coinciden exactamente
     Y las 9 diferencias son exactamente las registradas en D-01 y D-02
+
+  Escenario: Consultar con un id mal formado (§3.3)
+    Cuando se consulta el id "no-es-uuid"
+    Entonces la respuesta es 400 con el código "SOLICITUD_INVALIDA"
+
+  Escenario: Un rechazo no consulta el calendario (RN-09, RN-10)
+    Dada una solicitud radicada el "2027-12-31" con motivo "CA"
+    Cuando se simula el retiro
+    Entonces el código de resultado es "R01"
+    Y la fecha de valoración es nula
+
+  Escenario: Reintento idempotente (RN-12)
+    Dada una simulación creada con la Idempotency-Key "7b1e4c52-0f3a-4d4e-9a49-2f1d6c8e5a10"
+    Cuando se repite el mismo POST con esa clave
+    Entonces la respuesta es 201 con el mismo id y "Idempotent-Replayed: true"
+    Y hay una sola simulación guardada
+
+  Escenario: Clave reutilizada con otra solicitud (RN-12)
+    Dada una simulación creada con la Idempotency-Key "7b1e4c52-0f3a-4d4e-9a49-2f1d6c8e5a10"
+    Cuando se envía otra solicitud con esa clave
+    Entonces la respuesta es 422 con el código "CLAVE_IDEMPOTENCIA_REUTILIZADA"
+
+  Escenario: Límite de solicitudes (§3.3)
+    Dado un cliente que superó el límite por minuto
+    Cuando envía otra solicitud
+    Entonces la respuesta es 429 con el código "LIMITE_SOLICITUDES_EXCEDIDO" y el header "Retry-After"
 ```
 
 ## 10. Deuda técnica

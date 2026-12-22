@@ -13,12 +13,12 @@
 
 Microservicio que reemplaza al programa RPG `RETCES01` del AS400: simula cuánto puede retirar un afiliado de sus cesantías (vivienda `VI` o educación `ED`) y devuelve código de resultado, monto aprobado y fecha de valoración. Todo es ficticio y sintético.
 
-- La spec manda: `spec/spec.md` (reglas RN-01…RN-11, códigos A00/A01/R01–R04/R99, Gherkin, desviaciones D-01/D-02, deuda técnica DT-xx). No implementes una regla que no esté ahí; si falta, actualiza la spec primero.
+- La spec manda: `spec/spec.md` (reglas RN-01…RN-12, códigos A00/A01/R01–R04/R99, Gherkin, desviaciones D-01/D-02, deuda técnica DT-xx). No implementes una regla que no esté ahí; si falta, actualiza la spec primero.
 - Jerarquía de fuentes: decisiones del panel > código del legado + `golden/casos.csv` > `docs/reglas-negocio.md` (ADR-0001).
 - Paridad esperada: 191/200 coincidencias exactas + 9 desviaciones registradas. Cualquier otra diferencia es un defecto. Al tocar una regla del legado, usa la skill `paridad-golden`.
 - Orden de evaluación: R04 → R01 → R03 → R02; el primero que falla decide.
 - Sin festivos fuera de 2025–2027: responde 422 `CALENDARIO_NO_DISPONIBLE`, nunca asumas que no hay festivo.
-- Decisiones de diseño: `docs/adr/` (0001 paridad, 0002 estructura, 0003 persistencia y CQRS). Una decisión nueva que condicione la arquitectura lleva su ADR.
+- Decisiones de diseño: `docs/adr/` (0001 paridad, 0002 estructura, 0003 persistencia y CQRS, 0004 envelope de respuesta, 0005 idempotencia y límites). Una decisión nueva que condicione la arquitectura lleva su ADR.
 
 ## Arquitectura
 
@@ -28,7 +28,7 @@ Estructura objetivo (la construye R3; hasta entonces `service/` es el esqueleto 
 | ---------------------------------------------------- | ------------------------------------------------------------------------ | ------------------- |
 | `domain/model`                                       | Entidades, value objects, `PoliticaRetiro`, enums, gateways (interfaces) | Solo `reactor-core` |
 | `domain/usecase`                                     | Casos de uso de comando y de consulta                                    | `model`             |
-| `infrastructure/entry-points/reactive-web`           | `@RestController`, DTOs, Bean Validation, `ProblemDetail`                | `model`, `usecase`  |
+| `infrastructure/entry-points/reactive-web`           | `@RestController`, DTOs, Bean Validation, envelope, `WebFilter`          | `model`, `usecase`  |
 | `infrastructure/driven-adapters/r2dbc-postgresql`    | Adaptadores de los gateways con `DatabaseClient`                         | `model`             |
 | `infrastructure/driven-adapters/calendario-festivos` | Calendario desde CSV del classpath                                       | `model`             |
 | `applications/app-service`                           | `main`, configuración, wiring, ArchUnit                                  | Todos               |
@@ -48,7 +48,8 @@ Reglas duras:
 
 - Nombres: lenguaje ubicuo del dominio en español (`Simulacion`, `PoliticaRetiro`, `Motivo`, `CodigoResultado`) con sufijos y términos técnicos en inglés (`UseCase`, `Gateway`, `Controller`, `Adapter`, `Config`, `Test`). Los campos JSON y las rutas siguen la spec.
 - `record` para value objects y DTOs; sin Lombok. Inmutabilidad por defecto.
-- Errores: `ProblemDetail` (RFC 9457); 400 por validación, 422 por calendario. Los códigos R01–R04 son resultados de negocio (201), no errores.
+- Respuestas: envelope `{codigo, descripcion, datos, errores}` en éxito y error (ADR-0004, spec §3.2–3.3), centralizado en un `@RestControllerAdvice` más un `WebExceptionHandler` de respaldo. Los códigos R01–R04 son resultados de negocio (201), no errores.
+- `POST` idempotente con `Idempotency-Key` opcional (RN-12) y límite de solicitudes en memoria (ADR-0005).
 - Pruebas: JUnit 5 + AssertJ, `StepVerifier`, `WebTestClient`, Testcontainers (PostgreSQL 16) y ArchUnit. Cada regla tiene al menos una prueba que nombra su `RN-xx`. Nada de `@Disabled`.
 - TDD: prueba en rojo, código mínimo, build verde, commit.
 
@@ -103,7 +104,7 @@ Registra en `AI_LOG.md`, en el momento en que ocurre y de forma concisa, lo que 
 | Skill `migracion-rpg-java`       | Inventario del RPG, tipos DDS y equivalencias de semántica RPG → Java                         |
 | Skill `paridad-golden`           | Prueba de paridad contra casos dorados, desviaciones y reporte                                |
 | Skill `arquitectura-limpia`      | Dónde va cada clase, regla de dependencias, ArchUnit y auditoría                              |
-| Skill `cqrs-webflux`             | Comando y consulta reactivos de punta a punta, ProblemDetail y errores de Reactor             |
+| Skill `cqrs-webflux`             | Comando y consulta reactivos de punta a punta, envelope, idempotencia y errores de Reactor    |
 | Skill `pruebas-tdd`              | Ciclo TDD, qué probar por módulo, cobertura del cambio y diagnóstico de fallos                |
 | Skill `validacion-build`         | Build en verde antes de cada commit, con autocorrección acotada                               |
 | Skill `escribir-skills`          | Principios para crear o editar piezas del arnés (la invoca la persona)                        |

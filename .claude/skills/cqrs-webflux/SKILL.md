@@ -1,6 +1,6 @@
 ---
 name: cqrs-webflux
-description: CQRS reactivo en WebFlux para este servicio, de punta a punta: caso de uso, gateways por lado, adaptador R2DBC, migración Flyway, controlador, DTOs y errores ProblemDetail. Úsala al crear o cambiar un endpoint, caso de uso, gateway, adaptador o migración, y al diagnosticar un pipeline Reactor que no se ejecuta, bloquea o pierde errores.
+description: CQRS reactivo en WebFlux para este servicio, de punta a punta: caso de uso, gateways por lado, adaptador R2DBC, migración Flyway, controlador, DTOs, envelope de respuesta e idempotencia. Úsala al crear o cambiar un endpoint, caso de uso, gateway, adaptador o migración, y al diagnosticar un pipeline Reactor que no se ejecuta, bloquea o pierde errores.
 ---
 
 # CQRS en WebFlux: comando y consulta de punta a punta
@@ -23,7 +23,7 @@ Qué va en cada módulo y qué puede importar: skill `arquitectura-limpia`. Cóm
 
 ## Paso 1. Fijar el contrato
 
-Toma de `spec/spec.md` la ruta, los campos JSON y sus validaciones (§3.1), la salida (§3.2) y los códigos con su estado HTTP (§5). Lo que la spec no fije (nombre de la propiedad que lleva `R99` en el `ProblemDetail`, forma del JSON de la consulta) se propone y se lleva a la spec con la skill `especificar-feature` antes de codificar.
+Toma de `spec/spec.md` la ruta, los campos JSON y sus validaciones (§3.1), la salida (§3.2) y los códigos con su estado HTTP (§5). Lo que la spec no fije (un código o campo nuevo del envelope, un header) se propone y se lleva a la spec con la skill `especificar-feature` antes de codificar.
 
 Terminado: cada campo, código y estado HTTP que vas a escribir tiene su línea en la spec.
 
@@ -110,22 +110,27 @@ public Mono<ResponseEntity<SimulacionResponse>> simular(@Valid @RequestBody Simu
 
 Terminado: `WebTestClient` cubre 201 con `Location` y cuerpo, 400 por campo faltante, patrón, decimales, precisión y JSON ilegible (sin llamada al caso de uso), 200 con la misma entrada y 404 R99.
 
-## Paso 7. Errores → `ProblemDetail`
+## Paso 7. Errores → envelope (ADR-0004)
 
-Un `@RestControllerAdvice` en `reactive-web`; cada handler devuelve `ProblemDetail` con un detalle redactado por nosotros:
+Toda respuesta usa `{codigo, descripcion, datos, errores}` (spec §3.2); los errores, los códigos de spec §3.3. Una sola fábrica de respuestas de error la usan dos piezas:
 
-| Excepción                         | Estado    | Contenido                                                        |
-| --------------------------------- | --------- | ---------------------------------------------------------------- |
-| `WebExchangeBindException`        | 400       | Lista de campo + mensaje de la anotación, sin el valor rechazado |
-| `ServerWebInputException`         | 400       | JSON mal formado, fecha ilegible, UUID inválido en la ruta       |
-| `SimulacionNoEncontradaException` | 404       | Propiedad con `R99`                                              |
-| `CalendarioNoDisponibleException` | 422       | Propiedad con `CALENDARIO_NO_DISPONIBLE`                         |
-| `ResponseStatusException`         | Su estado | 405, 415… con detalle genérico                                   |
-| `Exception`                       | 500       | "Error interno"; el stack va solo al log del servidor            |
+- `GlobalExceptionHandler` (`@RestControllerAdvice`): excepciones de los controladores.
+- Un `WebExceptionHandler` de respaldo con orden alto: lo que ocurre antes de elegir controlador (`WebFilter` como el de límites, rutas inexistentes).
+
+| Excepción                               | Estado    | `codigo`                                                                                     |
+| --------------------------------------- | --------- | -------------------------------------------------------------------------------------------- |
+| `WebExchangeBindException`              | 400       | `SOLICITUD_INVALIDA` + `errores` sin el valor rechazado                                      |
+| `ServerWebInputException`               | 400 / 413 | `SOLICITUD_INVALIDA`; `SOLICITUD_DEMASIADO_GRANDE` si la causa es `DataBufferLimitException` |
+| `SimulacionNoEncontradaException`       | 404       | `R99`                                                                                        |
+| `ClaveIdempotenciaReutilizadaException` | 422       | `CLAVE_IDEMPOTENCIA_REUTILIZADA`                                                             |
+| `CalendarioNoDisponibleException`       | 422       | `CALENDARIO_NO_DISPONIBLE`                                                                   |
+| Límite excedido (desde el `WebFilter`)  | 429       | `LIMITE_SOLICITUDES_EXCEDIDO` + `Retry-After`                                                |
+| `ResponseStatusException`               | Su estado | 404, 405, 415 con su código de §3.3                                                          |
+| `Exception`                             | 500       | `ERROR_INTERNO`; la traza va solo al log del servidor                                        |
 
 `WebExchangeBindException` hereda de `ServerWebInputException`; Spring elige el handler más específico.
 
-Terminado: cada fila tiene una prueba `WebTestClient` que verifica estado, `Content-Type: application/problem+json` y un cuerpo sin nombres de clase, SQL ni stack; y los 400 y 422 no dejan fila en la tabla (RN-11).
+Terminado: cada fila tiene una prueba `WebTestClient` que verifica estado, `codigo`, `datos: null` y un cuerpo sin nombres de clase, SQL ni traza; y los 400 y 422 no dejan fila en la tabla (RN-11).
 
 ## Paso 8. Wiring y OpenAPI (`app-service`)
 
