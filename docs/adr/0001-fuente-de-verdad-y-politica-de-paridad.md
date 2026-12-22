@@ -1,6 +1,6 @@
 # ADR-0001: Fuente de verdad y política de paridad
 
-- Estado: Aceptado (provisional, se revisa con las respuestas del panel de negocio)
+- Estado: Aceptado; el panel de negocio confirmó los puntos 2, 3 y 4 del contexto el 2026-12-22
 - Fecha: 2026-12-22
 
 ## Contexto
@@ -22,12 +22,12 @@ Una simulación del RPG en un script desechable reproduce el golden 200/200, sin
 ## Decisión
 
 1. Código y golden definen el comportamiento de referencia, y contra ellos se mide la paridad. El doc es fuente secundaria: completa la intención, pero no corrige al código.
-2. Una diferencia con el golden solo se acepta si cumple dos condiciones: es un defecto del legado con riesgo de negocio o regulatorio, y queda en el registro de desviaciones con caso, regla, causa y aprobación. Mientras el panel no responda, se corrigen solo estos dos defectos:
+2. Una diferencia con el golden solo se acepta si cumple dos condiciones: es un defecto del legado con riesgo de negocio o regulatorio, y queda en el registro de desviaciones con caso, regla, causa y aprobación. El panel aprobó corregir estos dos defectos, sin forzar la paridad y documentando cada diferencia:
    - Festivos vencidos (5 casos): el kit entrega `docs/festivos-colombia-2025-2027.csv` y el doc exige día hábil.
-   - Embargo mayor que saldo (4 casos): aprobar un retiro cuando el embargo supera el saldo contradice la regla 3.4 del doc. Se responde R03.
+   - Embargo mayor que saldo (4 casos): aprobar un retiro cuando el embargo supera el saldo contradice la regla 3.4 del doc. Se responde R03 y no se replica el `%abs`.
 3. Se conserva el comportamiento del legado en:
    - el truncamiento;
-   - la antigüedad por meses calendario;
+   - la antigüedad por meses calendario, que el panel confirmó y quedó registrada como deuda técnica DT-01;
    - el orden de validación R04 → R01 → R03 → R02;
    - CA → R01;
    - valorar el mismo día cuando la radicación es el día 25 o antes, aunque no sea hábil.
@@ -43,4 +43,4 @@ Una simulación del RPG en un script desechable reproduce el golden 200/200, sin
 
 - Paridad esperada: 191/200 coincidencias y 9 diferencias explicadas en `reports/paridad.md`.
 - R03 no tiene casos en el golden; se cubre con pruebas unitarias.
-- Si el panel decide replicar el legado en los puntos 2 o 3, se actualiza este ADR y el registro de desviaciones; el dominio no cambia de estructura.
+- El detalle de las reglas, las desviaciones (D-01 y D-02) y la deuda técnica está en `spec/spec.md`.
