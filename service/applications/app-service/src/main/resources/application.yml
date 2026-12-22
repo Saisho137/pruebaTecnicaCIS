@@ -1,3 +1,44 @@
+# Credenciales solo por variables de entorno (.env, que no se versiona; ver .env.example).
 spring:
   application:
     name: retiros-parciales
+  r2dbc:
+    url: ${DB_R2DBC_URL:r2dbc:postgresql://localhost:5432/retiros}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    pool:
+      initial-size: 2
+      max-size: 10
+      max-acquire-time: 5s
+      max-idle-time: 30m
+  # Flyway migra por JDBC al arrancar; es la única pieza bloqueante (ADR-0003).
+  flyway:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/retiros}
+    user: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jackson:
+    default-property-inclusion: always
+
+server:
+  port: ${PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+retiros:
+  limite-solicitudes:
+    por-ventana: ${LIMITE_SOLICITUDES_POR_MINUTO:120}
+    ventana: 1m
+    max-clientes: 10000
