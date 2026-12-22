@@ -4,22 +4,34 @@ Registra aquí, a medida que avanzas, cómo trabajaste con los agentes. Breve y 
 
 ## Decisiones clave
 
-| Reto | Decisión | Por qué |
-| --- | --- | --- |
-| | | |
+| Reto    | Decisión                                                                                                                                                       | Por qué                                                                                             |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| R1      | El código y el golden mandan sobre el doc; solo se corrigen los defectos con riesgo (festivos vencidos, embargo mayor que saldo), y cada uno queda documentado | El golden es la salida real del legado; el doc es de 2016 y está incompleto. Ver ADR-0001           |
+| R1      | Tres ADR en `docs/adr/`: paridad, estructura y persistencia/CQRS                                                                                               | Las decisiones que condicionan R3 quedan explícitas antes de construir                              |
+| General | Una rama `feature/reto_N-*` por reto, con PR a `main` y merge commit. Cada push requiere aprobación explícita                                                  | Se demuestra el flujo por PR y se conserva el historial de commits pequeños, que se evalúa          |
+| R2      | `@AGENTS.md` se movió a `CLAUDE.local.md` (excluido de git); las reglas personales siguen en `CLAUDE.md`                                                       | El import apuntaba a un archivo no versionado con contexto privado de tooling interno               |
+| R3      | Estructura del scaffold de Bancolombia clonada sin usar el plugin: WebFlux sobre Maven multi-módulo                                                            | Los módulos fuerzan en compilación la inversión de dependencias, y el kit exige Maven. Ver ADR-0002 |
+| R3      | Swagger UI/OpenAPI (springdoc webflux) para los cURL, con Postman como respaldo                                                                                | Documentación ejecutable de la API para la demo                                                     |
+| R4      | La revisión se cierra como Comment en el PR #1 del fork                                                                                                        | GitHub no permite aprobar ni pedir cambios sobre un PR propio                                       |
 
 ## Salidas de la IA que rechacé
 
-| Reto | Qué propuso la IA | Por qué la rechacé | Cómo lo verifiqué |
-| --- | --- | --- | --- |
-| | | | |
+| Reto    | Qué propuso la IA                                                        | Por qué la rechacé                                                 | Cómo lo verifiqué                        |
+| ------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------ | ---------------------------------------- |
+| R1      | Versionar el plan en `.claude/plans/`                                    | La regla del repo pone los artefactos de especificación en `spec/` | README, tabla de entregables             |
+| R1      | Mantener el esqueleto de un solo módulo con la nomenclatura del scaffold | Quiero la estructura completa del scaffold, con WebFlux            | Plan v2                                  |
+| R1      | Sección de debate Gradle vs Maven en el plan                             | Ruido: la prueba espera Maven                                      | README: requisitos, "Cómo arrancar" y CI |
+| R2      | Hook de gitleaks y pruebas en cada `git commit`                          | Hace lento cada commit; se movió a `git push`                      | Plan v3                                  |
+| R2      | Mover las reglas personales de `CLAUDE.md` a `CLAUDE.local.md`           | Son buenas prácticas para el equipo; se revisan en R2              | Revisión manual de `CLAUDE.md`           |
+| General | Ramas `reto-N/...`                                                       | Convención `feature/reto_N-*`                                      | Decisión del usuario                     |
 
 ## Correcciones manuales al código
 
 | Archivo | Qué cambié a mano | Por qué no lo hizo el agente |
-| --- | --- | --- |
-| | | |
+| ------- | ----------------- | ---------------------------- |
+|         |                   |                              |
 
 ## Prompts o patrones que funcionaron
 
--
+- Simular el RPG en un script desechable contra `golden/casos.csv` antes de escribir la spec: identificó cada contradicción con los ids de caso (truncamiento, `%abs`, tabla de festivos vencida, antigüedad sin días).
+- Revisar el plan en un panel lateral y aplicar correcciones iterativas (v1→v4) antes de ejecutar algo.
