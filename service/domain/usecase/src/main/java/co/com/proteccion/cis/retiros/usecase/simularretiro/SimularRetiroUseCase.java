@@ -1,5 +1,6 @@
 package co.com.proteccion.cis.retiros.usecase.simularretiro;
 
+import co.com.proteccion.cis.retiros.model.simulacion.CalendarioNoDisponibleException;
 import co.com.proteccion.cis.retiros.model.simulacion.ClaveIdempotenciaDuplicadaException;
 import co.com.proteccion.cis.retiros.model.simulacion.ClaveIdempotenciaReutilizadaException;
 import co.com.proteccion.cis.retiros.model.simulacion.PoliticaRetiro;
@@ -8,6 +9,7 @@ import co.com.proteccion.cis.retiros.model.simulacion.SolicitudRetiro;
 import co.com.proteccion.cis.retiros.model.simulacion.gateways.CalendarioFestivosGateway;
 import co.com.proteccion.cis.retiros.model.simulacion.gateways.SimulacionCommandGateway;
 import java.time.Clock;
+import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -66,9 +68,15 @@ public final class SimularRetiroUseCase {
     private Mono<Simulacion> crear(SolicitudRetiro solicitud, UUID claveIdempotencia) {
         return calendario
                 .obtener()
+                .switchIfEmpty(Mono.error(CalendarioNoDisponibleException::new))
                 .map(festivos -> politica.evaluar(solicitud, festivos))
-                .map(resultado ->
-                        new Simulacion(generadorId.get(), solicitud, resultado, clock.instant(), claveIdempotencia))
+                .map(resultado -> new Simulacion(
+                        generadorId.get(),
+                        solicitud,
+                        resultado,
+                        // TIMESTAMPTZ guarda microsegundos: el POST y el GET deben devolver el mismo instante.
+                        clock.instant().truncatedTo(ChronoUnit.MICROS),
+                        claveIdempotencia))
                 .flatMap(simulacion -> simulaciones.guardar(simulacion).thenReturn(simulacion));
     }
 }

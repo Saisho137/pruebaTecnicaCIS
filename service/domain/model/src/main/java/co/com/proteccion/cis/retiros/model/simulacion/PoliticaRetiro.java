@@ -16,29 +16,29 @@ public final class PoliticaRetiro {
     static final int DIA_CORTE_VALORACION = 25;
 
     public ResultadoSimulacion evaluar(SolicitudRetiro solicitud, CalendarioFestivos calendario) {
-        return rechazo(solicitud).orElseGet(() -> aprobar(solicitud, calendario));
+        if (solicitud.montoSolicitado().signum() <= 0) {
+            return ResultadoSimulacion.rechazo(CodigoResultado.R04); // RN-02
+        }
+        return Motivo.desde(solicitud.motivo())
+                .map(motivo -> rechazo(solicitud, motivo).orElseGet(() -> aprobar(solicitud, motivo, calendario)))
+                .orElseGet(() -> ResultadoSimulacion.rechazo(CodigoResultado.R01)); // RN-03
     }
 
-    private static Optional<ResultadoSimulacion> rechazo(SolicitudRetiro solicitud) {
-        if (solicitud.montoSolicitado().signum() <= 0) {
-            return rechazarCon(CodigoResultado.R04); // RN-02
-        }
-        var motivo = Motivo.desde(solicitud.motivo());
-        if (motivo.isEmpty()) {
-            return rechazarCon(CodigoResultado.R01); // RN-03
-        }
+    /** Reglas que dependen de un motivo válido, en el orden de la spec: R03 antes que R02. */
+    private static Optional<ResultadoSimulacion> rechazo(SolicitudRetiro solicitud, Motivo motivo) {
         if (saldoNeto(solicitud).signum() <= 0) {
             return rechazarCon(CodigoResultado.R03); // RN-04, sin valor absoluto (D-02)
         }
-        if (motivo.get() == Motivo.VI && mesesDeAntiguedad(solicitud) < ANTIGUEDAD_MINIMA_MESES) {
+        if (motivo == Motivo.VI && mesesDeAntiguedad(solicitud) < ANTIGUEDAD_MINIMA_MESES) {
             return rechazarCon(CodigoResultado.R02); // RN-06
         }
         return Optional.empty();
     }
 
-    private static ResultadoSimulacion aprobar(SolicitudRetiro solicitud, CalendarioFestivos calendario) {
+    private static ResultadoSimulacion aprobar(
+            SolicitudRetiro solicitud, Motivo motivo, CalendarioFestivos calendario) {
         var maximo = saldoNeto(solicitud).multiply(PORCENTAJE_MAXIMO).setScale(0, RoundingMode.DOWN); // RN-05, C-01
-        var tope = Motivo.desde(solicitud.motivo()).orElseThrow() == Motivo.ED
+        var tope = motivo == Motivo.ED
                 ? maximo.min(solicitud.valorMatricula()) // RN-07
                 : maximo; // RN-06
         var montoAprobado = solicitud.montoSolicitado().min(tope); // RN-08

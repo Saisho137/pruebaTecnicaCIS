@@ -189,6 +189,34 @@ class SimularRetiroUseCaseTest {
     }
 
     @Test
+    @DisplayName("RN-11: la fecha de creación se trunca a microsegundos, la precisión de TIMESTAMPTZ")
+    void fechaDeCreacionEnMicrosegundos() {
+        var conNanos = new SimularRetiroUseCase(
+                new PoliticaRetiro(),
+                calendario,
+                simulaciones,
+                Clock.fixed(Instant.parse("2025-02-08T15:00:00.123456789Z"), ZoneOffset.UTC),
+                () -> ID);
+
+        StepVerifier.create(conNanos.simular(Solicitudes.viviendaAprobable()))
+                .assertNext(registrada -> assertThat(registrada.simulacion().fechaCreacion())
+                        .isEqualTo(Instant.parse("2025-02-08T15:00:00.123456Z")))
+                .verifyComplete();
+    }
+
+    @Test
+    @DisplayName("RN-09: un calendario que no emite es CALENDARIO_NO_DISPONIBLE, no una respuesta vacía")
+    void calendarioVacio() {
+        var sinCalendario = new SimularRetiroUseCase(
+                new PoliticaRetiro(), Mono::empty, simulaciones, Clock.fixed(AHORA, ZoneOffset.UTC), () -> ID);
+
+        StepVerifier.create(sinCalendario.simular(Solicitudes.viviendaAprobable()))
+                .expectError(CalendarioNoDisponibleException.class)
+                .verify();
+        assertThat(simulaciones.guardadas()).isEmpty();
+    }
+
+    @Test
     @DisplayName("Un error de escritura distinto de la clave duplicada se propaga sin reintentos")
     void propagaErroresDelGateway() {
         var fallo = new IllegalStateException("base caída");
