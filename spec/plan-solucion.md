@@ -75,7 +75,7 @@
   - Lado consulta: `ConsultarSimulacionUseCase` + `SimulacionQueryGateway`.
   - Un controlador por lado: `POST` responde 201 con `Location`; `GET` responde 200, o 404 con R99.
 - Dominio: `PoliticaRetiro` pura y síncrona, `BigDecimal` con `RoundingMode.DOWN`, `Motivo` y `CodigoResultado`.
-- Entrada: Bean Validation y errores en formato ProblemDetail.
+- Entrada: Bean Validation y respuestas con envelope uniforme (ADR-0004); idempotencia y límites en memoria (ADR-0005).
 - Persistencia con R2DBC Postgres. Flyway corre las migraciones por JDBC. Los festivos se leen de un CSV del classpath.
 - Swagger UI con `springdoc-openapi-starter-webflux-ui` 2.x. Uso `@RestController` reactivos y no routers funcionales, para que la UI se documente sola y exponga los cURL. Se apaga en el perfil prod. Si sale mal, recurro a una colección de Postman.
 - Pruebas:

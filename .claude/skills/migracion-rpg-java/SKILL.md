@@ -54,7 +54,7 @@ Los códigos de 2–3 caracteres con valores cerrados (`VI`, `ED`, `A00`, `R01`)
 | `update` / `write` del registro              | Gateway de comando (`...CommandGateway`); la simulación se inserta una vez, inmutable                                |
 | `%found` falso                               | `switchIfEmpty` hacia el código de "no existe" (R99 / 404) en el caso de uso o el controlador                        |
 | `**CTDATA` / tablas internas                 | Adaptador que lee un recurso versionado (CSV en classpath) detrás de un gateway del dominio, con cobertura explícita |
-| `monitor` / `on-error`                       | Excepción de dominio específica, mapeada a `ProblemDetail` en el entry point                                         |
+| `monitor` / `on-error`                       | Excepción de dominio específica, mapeada al envelope de error en el entry point                                      |
 | `*inlr = *on`                                | Sin equivalente: el servicio no tiene estado entre llamadas                                                          |
 | `dcl-ds` con overlays                        | `record` con los campos que de verdad se usan; nunca reinterpretes bytes                                             |
 

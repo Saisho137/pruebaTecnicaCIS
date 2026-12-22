@@ -19,16 +19,17 @@ Al escribir o cambiar un `pom.xml` de módulo o la prueba ArchUnit, lee [referen
 
 Paquete base `co.com.proteccion.cis.retiros` (abreviado `…`); agregado actual `simulacion`.
 
-| Pieza                                                                                  | Módulo                | Paquete                       | Ejemplo                                                                     |
-| -------------------------------------------------------------------------------------- | --------------------- | ----------------------------- | --------------------------------------------------------------------------- |
-| Entidad, value object (`record`), enum, política pura                                  | `domain/model`        | `….model.<agregado>`          | `Simulacion`, `Motivo`, `CodigoResultado`, `PoliticaRetiro`                 |
-| Excepción de negocio                                                                   | `domain/model`        | `….model.<agregado>`          | `CalendarioNoDisponibleException`                                           |
-| Gateway (interface con `Mono`/`Flux`)                                                  | `domain/model`        | `….model.<agregado>.gateways` | `SimulacionCommandGateway`, `CalendarioFestivosGateway`                     |
-| Caso de uso, uno por acción                                                            | `domain/usecase`      | `….usecase.<accion>`          | `SimularRetiroUseCase`, `ConsultarSimulacionUseCase`                        |
-| Controlador, DTO `record`, `@RestControllerAdvice`                                     | `reactive-web`        | `….api.<agregado>`, `….api`   | `SimulacionCommandController`, `SimularRetiroRequest`                       |
-| Adaptador R2DBC y su mapeo fila ↔ dominio                                              | `r2dbc-postgresql`    | `….r2dbc.<agregado>`          | `SimulacionCommandAdapter`, `SimulacionQueryAdapter`                        |
-| Adaptador del calendario                                                               | `calendario-festivos` | `….calendario`                | `CalendarioFestivosCsvAdapter`                                              |
-| `main`, `@Bean` de casos de uso y `Clock`, `application.yml`, `db/migration`, ArchUnit | `app-service`         | `…`, `….config`               | `RetirosParcialesApplication`, `UseCasesConfig`, `V2__crear_simulacion.sql` |
+| Pieza                                                                                  | Módulo                | Paquete                       | Ejemplo                                                                          |
+| -------------------------------------------------------------------------------------- | --------------------- | ----------------------------- | -------------------------------------------------------------------------------- |
+| Entidad, value object (`record`), enum, política pura                                  | `domain/model`        | `….model.<agregado>`          | `Simulacion`, `Motivo`, `CodigoResultado`, `PoliticaRetiro`                      |
+| Excepción de negocio                                                                   | `domain/model`        | `….model.<agregado>`          | `CalendarioNoDisponibleException`                                                |
+| Gateway (interface con `Mono`/`Flux`)                                                  | `domain/model`        | `….model.<agregado>.gateways` | `SimulacionCommandGateway`, `CalendarioFestivosGateway`                          |
+| Caso de uso, uno por acción                                                            | `domain/usecase`      | `….usecase.<accion>`          | `SimularRetiroUseCase`, `ConsultarSimulacionUseCase`                             |
+| Controlador, DTO `record`, `@RestControllerAdvice`                                     | `reactive-web`        | `….api.<agregado>`, `….api`   | `SimulacionCommandController`, `SimularRetiroRequest`                            |
+| `WebFilter` (id de solicitud, cabeceras, límite) y sus propiedades                     | `reactive-web`        | `….api.http`                  | `LimiteSolicitudesFilter`, `IdentificadorSolicitudFilter`                        |
+| Adaptador R2DBC y su mapeo fila ↔ dominio                                              | `r2dbc-postgresql`    | `….r2dbc.<agregado>`          | `SimulacionCommandAdapter`, `SimulacionQueryAdapter`                             |
+| Adaptador del calendario                                                               | `calendario-festivos` | `….calendario`                | `CalendarioFestivosCsvAdapter`                                                   |
+| `main`, `@Bean` de casos de uso y `Clock`, `application.yml`, `db/migration`, ArchUnit | `app-service`         | `…`, `….config`               | `RetirosParcialesApplication`, `UseCasesConfig`, `V2__crea_tabla_simulacion.sql` |
 
 - La clase `main` vive en el paquete base, para que el escaneo de componentes alcance `api`, `r2dbc` y `calendario`.
 - Casos de uso y política son clases Java planas; `UseCasesConfig` las registra con `@Bean` explícito. Adaptadores y controladores sí llevan estereotipo de Spring (`@Repository`, `@Component`, `@RestController`).
@@ -49,7 +50,7 @@ De adentro hacia afuera, con TDD (skill `pruebas-tdd`). Plantillas de código po
 3. **Gateway.** Interface en `model.<agregado>.gateways`, del lado que corresponda (comando escribe, consulta lee y devuelve `Mono.empty()` si no hay dato), con firmas que solo usan tipos del dominio, `Mono` y `Flux`. Terminado: cada método tiene un consumidor previsto en un caso de uso y ningún tipo de borde en su firma.
 4. **Caso de uso.** Clase `final` en `usecase.<accion>`; recibe por constructor gateways, política y `Clock`; un método público reactivo que lee → aplica la política → persiste. Terminado: prueba con dobles de los gateways y `StepVerifier` por cada camino (éxito, cada código de rechazo, cada error).
 5. **Adaptador.** Implementa el gateway en su módulo; SQL con `DatabaseClient` y `.bind`; cambios de esquema en una migración `V<n>__<descripcion>.sql` nueva en `app-service`. Una fuente bloqueante (archivo) se carga al arrancar o se aísla con `Schedulers.boundedElastic()` dentro del adaptador. Terminado: prueba con Testcontainers que escribe y lee contra PostgreSQL 16.
-6. **Entry point.** Controlador que llama solo a casos de uso; DTO con Bean Validation según los límites de spec §3.1; códigos HTTP y `ProblemDetail` según la spec. Terminado: prueba `WebTestClient` por cada código HTTP de la operación.
+6. **Entry point.** Controlador que llama solo a casos de uso; DTO con Bean Validation según los límites de spec §3.1; códigos HTTP y envelope según la spec (§3.2–3.3). Terminado: prueba `WebTestClient` por cada código HTTP de la operación.
 7. **Wiring y cierre.** `@Bean` del caso de uso en `UseCasesConfig`; un módulo nuevo entra al `<modules>` del padre y como dependencia de `app-service`; un paquete o tipo nuevo tiene su regla en la prueba ArchUnit. Terminado: `cd service && ./mvnw -B verify` en verde (skill `validacion-build`) y la tabla "Dónde va" describe cada clase nueva.
 
 ## Rama: auditar

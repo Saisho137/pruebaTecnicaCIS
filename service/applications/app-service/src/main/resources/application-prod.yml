@@ -1,0 +1,12 @@
+# Producción: sin Swagger UI ni documento OpenAPI expuestos (CLAUDE.md, Seguridad).
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+# Sin recursos estáticos: Boot sirve /webjars/** (incluida la UI de Swagger) aunque springdoc esté apagado.
+spring:
+  web:
+    resources:
+      add-mappings: false

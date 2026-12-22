@@ -35,4 +35,4 @@ El README pide separarlas según CQRS. WebFlux exige acceso no bloqueante a dato
 
 - Conviven dos drivers: `r2dbc-postgresql` para la aplicación y `postgresql` JDBC para Flyway.
 - El CI necesita Docker para Testcontainers; `ubuntu-latest` lo trae.
-- El `POST` no es idempotente: cada llamada crea una simulación nueva. Es aceptable porque una simulación no tiene efectos financieros.
+- El `POST` no es idempotente: cada llamada crea una simulación nueva. Es aceptable porque una simulación no tiene efectos financieros. Actualizado por [ADR-0005](0005-idempotencia-y-limites-en-memoria.md): con `Idempotency-Key` el `POST` es idempotente.

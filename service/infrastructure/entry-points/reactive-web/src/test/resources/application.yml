@@ -1,0 +1,5 @@
+# Las pruebas de contexto comparten cliente y reloj fijo: un límite alto evita 429 según el orden de ejecución.
+# LimiteSolicitudesFilterTest lo baja con sus propias propiedades.
+retiros:
+  limite-solicitudes:
+    por-ventana: 100000

@@ -246,51 +246,22 @@ public class SimulacionQueryController {
 
 ## Manejo de errores
 
-El nombre de la propiedad `codigo` es una propuesta: fíjalo en la spec (Paso 1).
+El código real (`reactive-web`, paquete `api`) manda sobre este esquema: `RespuestaApi` es el envelope, `RespuestasError` la única fábrica de errores y la usan el advice y el `WebExceptionHandler` de respaldo.
 
 ```java
+public record RespuestaApi<T>(String codigo, String descripcion, T datos, List<ErrorCampo> errores) {}
+
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
-
-    @ExceptionHandler(WebExchangeBindException.class)
-    ProblemDetail validacion(WebExchangeBindException ex) {
-        var pd = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "La solicitud tiene campos inválidos");
-        pd.setProperty("errores", ex.getFieldErrors().stream()
-                .map(f -> Map.of("campo", f.getField(), "mensaje", String.valueOf(f.getDefaultMessage())))
-                .toList());
-        return pd;
-    }
-
-    @ExceptionHandler(ServerWebInputException.class)
-    ProblemDetail entradaIlegible(ServerWebInputException ex) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "El cuerpo o los parámetros no se pueden leer");
-    }
-
     @ExceptionHandler(SimulacionNoEncontradaException.class)
-    ProblemDetail noEncontrada(SimulacionNoEncontradaException ex) {
-        var pd = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "La simulación no existe");
-        pd.setProperty("codigo", "R99");
-        return pd;
-    }
-
-    @ExceptionHandler(CalendarioNoDisponibleException.class)
-    ProblemDetail calendario(CalendarioNoDisponibleException ex) {
-        var pd = ProblemDetail.forStatusAndDetail(
-                HttpStatus.UNPROCESSABLE_ENTITY, "No hay calendario de festivos para la fecha solicitada");
-        pd.setProperty("codigo", "CALENDARIO_NO_DISPONIBLE");
-        return pd;
-    }
-
-    @ExceptionHandler(ResponseStatusException.class)
-    ProblemDetail estado(ResponseStatusException ex) {
-        return ProblemDetail.forStatus(ex.getStatusCode());
+    ResponseEntity<RespuestaApi<Void>> noEncontrada(SimulacionNoEncontradaException ex) {
+        return RespuestasError.de(CodigoError.R99); // 404, datos null, errores []
     }
 
     @ExceptionHandler(Exception.class)
-    ProblemDetail inesperado(Exception ex) {
-        log.error("Error no controlado", ex);
-        return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno");
+    ResponseEntity<RespuestaApi<Void>> inesperado(Exception ex) {
+        log.error("Error no controlado", ex); // la traza solo al log
+        return RespuestasError.de(CodigoError.ERROR_INTERNO);
     }
 }
 ```

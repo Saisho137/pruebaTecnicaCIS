@@ -58,6 +58,11 @@ if git diff --quiet "${rango/../...}" -- service/; then
 fi
 log=$(mktemp "${TMPDIR:-/tmp}/guardia-push.XXXXXX")
 if [ -x service/mvnw ]; then mvn_cmd=(./mvnw); else mvn_cmd=(mvn); fi
+# Colima: Ryuk (Testcontainers) no puede montar el socket del host; se usa el de la VM.
+if [ -z "${TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE:-}" ] \
+  && docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null | grep -q '\.colima/'; then
+  export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
+fi
 if ! (cd service && "${mvn_cmd[@]}" -B -q verify) >"$log" 2>&1; then
   bloquear "\`${mvn_cmd[*]} -B verify\` falló en service/. Últimas líneas:\n$(tail -n 40 "$log")\nLog completo: $log"
 fi
